@@ -45,5 +45,5 @@
 | Privacy | Face ID cover | device |
 | Sync | Schema, row security, private storage, audit log | tested locally, not connected |
 | Sync | Immich | planned |
-| Hosting | GitHub Pages build, offline | tested locally, waiting for approval |
+| Hosting | GitHub Pages build, offline | tested locally, published from main /docs |
 | Hosting | Vercel | the build is a plain static site; not set up |
