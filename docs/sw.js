@@ -1,0 +1,5 @@
+const V="habl-844f4a947593",FILES=["./","fonts/lalezar-arabic-400-normal.woff2","fonts/lalezar-latin-400-normal.woff2","fonts/readex-pro-arabic-wght-normal.woff2","fonts/readex-pro-latin-wght-normal.woff2","icon-180.png","icon-192.png","icon-512.png","index.html","js/app.js","js/backup.js","js/camera.js","js/figure.js","js/google.js","js/health.js","js/library.js","js/plan.js","js/pose.js","js/store.js","manifest.webmanifest","style.css","vendor/pose_model.json","vendor/vision.mjs","vendor/vision_wasm_internal.js","vendor/vision_wasm_internal.wasm"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('habl-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
+  e.respondWith(caches.open(V).then(c=>c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))});

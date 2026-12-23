@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {workout,ex,TREE,COACHED,poorSleep,kind} from '../www/js/plan.js';import {DRILLS} from '../www/js/pose.js';
+test('every day has known exercises that need at most one bell',()=>{for(let n=1;n<=120;n++)for(const pull of[0,2,7])for(const easy of[false,true])for(const i of workout(n,{pull,easy}).items){const e=ex(i.s);assert.ok(e,i.s);assert.ok(!(e.k>1),i.s);assert.ok(i.sets>=1&&(i.reps>0||i.sec>0),n+i.s)}});
+test('tree and coach refer to real things',()=>{for(const g in TREE)for(const x of TREE[g]){assert.ok(ex(x.s));if(x.drill)assert.ok(DRILLS[x.drill])}for(const s in COACHED){assert.ok(ex(s),s);assert.ok(DRILLS[COACHED[s]])}});
+test('tests on days',()=>assert.deepEqual([1,30,60,90,120].map(kind),Array(5).fill('test')));
+globalThis.window={};
+test('nights: broken sleep, two sources, nap',async()=>{const{nights}=await import('../www/js/health.js');const d=(day,h,m=0)=>new Date(2026,11,day,h,m).toISOString();
+ const n=nights([{startDate:d(1,23),endDate:d(2,2),sleepState:'light'},{startDate:d(1,23,30),endDate:d(2,1),sleepState:'deep'},{startDate:d(2,2),endDate:d(2,2,20),sleepState:'awake'},{startDate:d(2,2,20),endDate:d(2,6),sleepState:'rem'},{startDate:d(1,22),endDate:d(2,7),sleepState:'inBed'},{startDate:d(2,15),endDate:d(2,16,30),sleepState:'asleep'}]);
+ assert.deepEqual(Object.keys(n),['2026-12-02']);const x=n['2026-12-02'];assert.equal(x.min,400);assert.equal(x.wakes,1);assert.equal(x.awake,20);
+ const s=nights([{startDate:d(4,1),endDate:d(4,6),stages:[{startDate:d(4,1),endDate:d(4,3),stage:'deep'},{startDate:d(4,3),endDate:d(4,3,30),stage:'awake'},{startDate:d(4,3,30),endDate:d(4,6),stage:'light'}]}]);assert.equal(s['2026-12-04'].wakes,1);
+ assert.ok(poorSleep({min:300,wakes:0,awake:0}));assert.ok(!poorSleep(undefined))});

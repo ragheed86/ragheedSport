@@ -1,0 +1,24 @@
+{
+  "name": "habl-120",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test tools/plan.test.mjs tools/pose.test.mjs",
+    "build": "esbuild src/native.js --bundle --format=esm --minify --outfile=www/vendor/native.js",
+    "ios": "npm run build && cap sync ios && cap open ios",
+    "web": "node tools/build-web.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.3",
+    "@capgo/capacitor-health": "^9.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "esbuild": "^0.28.2"
+  },
+  "type": "module",
+  "private": true
+}

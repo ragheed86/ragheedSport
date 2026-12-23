@@ -1,0 +1,22 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {Coach,INDEX} from '../www/js/pose.js';import {joints,MOVES} from '../www/js/figure.js';
+const lm=(j,flip)=>{const a=Array.from({length:33},()=>({x:0,y:0,visibility:.9}));for(const k in INDEX){const q=k==='nose'?j.head:j[k];a[INDEX[k]]={x:(flip?100-q[0]:q[0])*7+(Math.random()-.5)*3,y:q[1]*7+(Math.random()-.5)*3,visibility:.9}}return a};
+function run(kind,{reps=5,over,amp=1,flip,ms}={}){const c=new Coach(kind),T=ms||MOVES[kind].ms;let t=1;for(let i=0;i<reps*T/40+3;i++,t+=40){const f=(t%T)/T,q=kind==='rope'?Math.max(0,Math.sin(f*2*Math.PI)):(1-Math.cos(f*2*Math.PI))/2;c.update(lm(joints(kind,q*amp,over),flip),t)}return c}
+for(const flip of[false,true])for(const k of['swing','squat','hinge','press','pullup'])test(`clean ${k} ${flip?'left':'right'}`,()=>{const c=run(k,{flip});assert.deepEqual(c.counts,{});assert.ok(c.reps>=4&&c.reps<=6,'reps '+c.reps);assert.equal(c.clean,c.reps)});
+test('rope counts',()=>{const c=run('rope',{reps:20});assert.deepEqual(c.counts,{});assert.ok(Math.abs(c.reps-20)<=2,'reps '+c.reps)});
+test('hang time',()=>{const c=run('hang',{reps:3});assert.deepEqual(c.counts,{});assert.ok(c.held>9000)});
+const bad=(n,k,o,f)=>test(n,()=>{const c=run(k,o);assert.ok(c.counts[f]>0,JSON.stringify(c.counts))});
+bad('half squat','squat',{amp:.35},'depth');
+bad('squat folded forward','squat',{over:(p,t)=>({lean:4+t*62})},'lean');
+bad('swing done as a squat','swing',{over:(p,t)=>t<.5?{hip:[35+t*30,76-t*38],lean:58*(1-t)}:{}},'squatty');
+bad('swing over the head','swing',{over:(p,t)=>t>.6?{wr:[60,8]}:{}},'high');
+bad('leaning back at the top','hinge',{over:(p,t)=>({lean:-20+t*86})},'back');
+bad('shallow hinge','hinge',{amp:.4},'shallow');
+bad('low pull-up','pullup',{over:p=>({sy:Math.max(p.sy,24)})},'chin');
+bad('swinging pull-up','pullup',{over:p=>({hx:12})},'sway');
+bad('rope too high','rope',{ms:900,over:(p,t)=>({sy:34-t*14,wy:55-t*14,ay:93-t*14})},'jump');
+bad('rope wide arms','rope',{over:{wx:32,wy:42}},'wide');
+bad('hang bent arms','hang',{over:{sy:24,ay:80}},'straight');
+bad('press without lockout','press',{over:p=>({wy:Math.max(p.wy,14)})},'elbow');
+test('no body, no reps',()=>{const c=new Coach('squat');for(let i=0;i<50;i++)assert.equal(c.update([],i*40).visible,false);assert.equal(c.reps,0)});
+test('standing still is not a rep',()=>{for(const k of['swing','squat','hinge','pullup','press','rope']){const c=new Coach(k);for(let i=0;i<200;i++)c.update(lm(joints(k,k==='swing'?1:0)),1+i*40);assert.equal(c.reps,0,k)}});
