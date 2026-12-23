@@ -1,0 +1,20 @@
+import { addDays, range, type Day } from './dates';
+import type { Content, ContentState } from './types';
+export const STATES: [ContentState, string, string][] = [['recorded', 'مصوّر', 'Recorded'], ['review', 'للمراجعة', 'Review'], ['selected', 'مختار', 'Selected'], ['editing', 'بالمونتاج', 'Editing'], ['ready', 'جاهز', 'Ready'], ['scheduled', 'مجدول', 'Scheduled'], ['published', 'منشور', 'Published'], ['archived', 'بالأرشيف', 'Archived']];
+export const isFitness = (c: Pick<Content, 'kind'>) => ['kettlebell', 'rope', 'bar'].includes(c.kind);
+/** First day from `from` with room: at most two fitness clips a day. */
+export function nextFree(all: Pick<Content, 'id' | 'kind' | 'scheduled' | 'state'>[], c: Pick<Content, 'id' | 'kind'>, from: Day): Day { for (let d = from; ; d = addDays(d, 1)) if (fits(all, c, d)) return d; }
+export const fits = (all: Pick<Content, 'id' | 'kind' | 'scheduled' | 'state'>[], c: Pick<Content, 'id' | 'kind'>, day: Day) => !isFitness(c) || all.filter((x) => x.id !== c.id && x.scheduled === day && ['scheduled', 'published'].includes(x.state) && isFitness(x)).length < 2;
+/** What may move where. Published needs an approval of this exact cut and destination. */
+export function blockedMove(c: Content, to: ContentState): 'destination' | 'approval' | 'day' | null { if (to === 'scheduled' && !c.scheduled) return 'day'; if (to === 'published' && !c.destination.trim()) return 'destination'; if (to === 'published' && !c.approvedAt) return 'approval'; return null; }
+export function schedule(all: Content[], today: Day) {
+  const days = range(today, addDays(today, 29)), taken = new Map<Day, Content[]>(); for (const c of all) if (c.scheduled && c.state === 'scheduled') taken.set(c.scheduled, [...(taken.get(c.scheduled) ?? []), c]);
+  const back = range(addDays(today, -29), today), pub = new Set(all.filter((c) => c.state === 'published').map((c) => c.scheduled ?? c.day));
+  return { days: days.map((day) => ({ day, items: taken.get(day) ?? [] })), gaps: days.filter((d) => !taken.has(d)).length, late: all.filter((c) => c.state === 'scheduled' && c.scheduled && c.scheduled < today), backlog: all.filter((c) => ['review', 'selected', 'editing', 'ready'].includes(c.state)).length, consistency: Math.round((back.filter((d) => pub.has(d)).length / back.length) * 100) };
+}
+const LINES: Record<'ar' | 'en', Record<Content['kind'], string[]>> = {
+  ar: { kettlebell: ['اجتماع الساعة تسعة. الحضور: أنا وقطعة حديد. الحديدة ما اعترضت على شي. {r}', 'مجلس الإدارة طلب نتائج، فرفعتها بإيدي. {r}'], rope: ['استثمرت بحبل. العائد: {r}، والتكاليف: كرامتي بأول عشر ثواني.', 'المشروع الوحيد عندي اللي بيطلع وبينزل وبضل رابح. {r}'], bar: ['ترقية بدون واسطة: طلعت لفوق بإيدي. {r}', 'السوق نازل، وأنا عم أطلع. {r}'], comedy: ['بيان صحفي: الشركة بخير، بس المدير ما قادر يطلع الدرج.', 'محضر اجتماع الركبة مع الظهر: ما في توافق.'], other: ['اليوم {d} من ١٢٠. الخطة ماشية، والمساهمين (العضلات) عم يشتكوا.', 'تقرير اليوم {d}: ما في أعذار بالميزانية.'] },
+  en: { kettlebell: ['9 AM meeting. Attendees: me and a lump of iron. It had no objections. {r}', 'The board wanted results, so I lifted them. {r}'], rope: ['I invested in a rope. Returns: {r}. Costs: my dignity, first ten seconds.', 'My only venture that goes up and down and still profits. {r}'], bar: ['Promoted without connections: I pulled myself up. {r}', 'The market is down. I am going up. {r}'], comedy: ['Press release: the company is fine, the CEO cannot do stairs.', 'Minutes of the knee and back meeting: no agreement reached.'], other: ['Day {d} of 120. The plan holds; the shareholders (muscles) are complaining.', 'Day {d} report: no budget line for excuses.'] },
+};
+/** Caption draft in the dry businessman voice. A starting point to edit, written from the clip's own result. */
+export const caption = (c: Pick<Content, 'kind' | 'result'>, day: number | undefined, k: number, ar: boolean) => { const l = LINES[ar ? 'ar' : 'en'][c.kind]; return l[k % l.length]!.replace('{r}', c.result || (ar ? 'والباقي سر شركة' : 'the rest is confidential')).replace('{d}', String(day ?? '')).trim(); };

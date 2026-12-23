@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+:root { --bg: #111211; --fg: #f4f1e8; --dim: #a3a6a4; --line: #2f312f; --raise: #1b1d1b; --hot: #ff572d; --hot-text: #ff6f4a; --acid: #d8ff36; --good: #d8ff36; --warn: #ffc53d; --bad: #ff6f4a; --film: #000; color-scheme: dark; }
+[data-theme='light'] { --bg: #f4f1e8; --fg: #111211; --dim: #5d605e; --line: #cfcbbf; --raise: #e9e5d9; --hot-text: #b5310c; --good: #4b6100; --warn: #7a5600; --bad: #b5310c; --film: #111211; color-scheme: light; }
+@theme inline { --color-bg: var(--bg); --color-fg: var(--fg); --color-dim: var(--dim); --color-line: var(--line); --color-raise: var(--raise); --color-hot: var(--hot); --color-hotx: var(--hot-text); --color-acid: var(--acid); --color-good: var(--good); --color-warn: var(--warn); --color-bad: var(--bad); --color-ink: #111211; --font-sans: 'IBM Plex Sans Arabic', 'Space Grotesk', system-ui, sans-serif; --font-num: 'Saira Extra Condensed', 'Space Grotesk', sans-serif; --font-lat: 'Space Grotesk', 'IBM Plex Sans Arabic', sans-serif; }
+@layer base {
+  html { background: var(--bg); color: var(--fg); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  body { font-family: var(--font-sans); font-size: 17px; line-height: 1.55; overflow-x: clip; }
+  html[lang='en'] body { font-family: var(--font-lat); }
+  button, a, label, summary { touch-action: manipulation; } button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--good); outline-offset: 2px; }
+  input, select, textarea { font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 2px solid var(--dim); border-radius: 0; min-height: 46px; width: 100%; }
+  input:focus, select:focus, textarea:focus { border-color: var(--hot); outline: none; } select option { background: var(--bg); color: var(--fg); }
+  input[type='checkbox'] { appearance: none; width: 28px; min-height: 28px; flex: none; border: 2px solid var(--fg); } input[type='checkbox']:checked { background: var(--good); box-shadow: inset 0 0 0 4px var(--bg); }
+  input[type='range'] { appearance: none; border: 0; min-height: 40px; background: linear-gradient(var(--dim), var(--dim)) center/100% 2px no-repeat; } input[type='range']::-webkit-slider-thumb { appearance: none; width: 18px; height: 34px; background: var(--hot); } input[type='range']::-moz-range-thumb { width: 18px; height: 34px; background: var(--hot); border: 0; border-radius: 0; }
+  dialog { color: inherit; } dialog::backdrop { background: #000a; }
+}
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; line-height: 0.86; letter-spacing: -0.01em; font-weight: 700; unicode-bidi: isolate; direction: ltr; display: inline-block; }
+.film { background: repeating-linear-gradient(90deg, #f4f1e8 0 7px, transparent 7px 16px) 0 4px/100% 5px no-repeat, repeating-linear-gradient(90deg, #f4f1e8 0 7px, transparent 7px 16px) 0 calc(100% - 4px)/100% 5px no-repeat, var(--film); }
+.noscroll { scrollbar-width: none; } .noscroll::-webkit-scrollbar { display: none; }
+.blurred { filter: blur(22px); }
+.privacy main, .privacy nav { filter: blur(26px); }
+.rm *, .rm *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media print { :root, [data-theme] { --bg: #fff; --fg: #000; --dim: #444; --line: #bbb; --raise: #fff; --good: #000; --hot-text: #a02a08; } .noprint, nav { display: none !important; } main { padding: 0 !important; margin: 0 !important; } body { font-size: 12px; } }
