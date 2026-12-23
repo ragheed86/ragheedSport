@@ -18,7 +18,7 @@ export const Btn = ({ kind = 'line', className, ...p }: ButtonHTMLAttributes<HTM
 export const Go = ({ href, kind = 'line', className, children }: { href: string; kind?: Kind; className?: string; children: ReactNode }) => <Link href={href} className={cx('inline-flex items-center justify-center gap-2 transition-transform active:translate-y-0.5', K[kind], className)}>{children}</Link>;
 
 export const Page = ({ title, lead, children, side }: { title: string; lead?: ReactNode; children: ReactNode; side?: ReactNode }) => (
-  <div className="px-5 pt-[calc(env(safe-area-inset-top)+20px)] lg:px-10 lg:pt-10"><header className="mb-6 flex items-end justify-between gap-4"><div><h1 className="text-[34px] leading-tight font-bold lg:text-5xl">{title}</h1>{lead && <p className="mt-1 max-w-[60ch] text-dim">{lead}</p>}</div>{side}</header>{children}</div>);
+  <div className="px-5 pt-[calc(env(safe-area-inset-top)+20px)] lg:px-10 lg:pt-10"><header className="mb-6 flex items-end justify-between gap-4 max-sm:flex-wrap"><div className="max-w-full max-sm:flex-1"><h1 className="text-[34px] leading-tight font-bold lg:text-5xl">{title}</h1>{lead && <p className="mt-1 max-w-[60ch] text-dim">{lead}</p>}</div>{side}</header>{children}</div>);
 export const Sec = ({ title, side, children, className, id }: { title: string; side?: ReactNode; children: ReactNode; className?: string; id?: string }) => (
   <section id={id} className={cx('mb-10 border-t-2 border-fg pt-3', className)}><div className="mb-3 flex min-h-11 items-center justify-between gap-3"><h2 className="text-xl font-bold">{title}</h2>{side}</div>{children}</section>);
 export const Row = ({ children, className, onClick, href }: { children: ReactNode; className?: string; onClick?: () => void; href?: string }) => {
@@ -74,4 +74,8 @@ export async function deliver(blob: Blob, name: string) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
 }
 export const fmt = (v: number | null | undefined, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? '–' : v.toLocaleString('en-US', { maximumFractionDigits: d }));
-export const signed = (v: number, d = 1) => (v > 0 ? '+' : '') + fmt(v, d);
+/** Isolates keep a sign, a range or a fraction in reading order inside Arabic text. */
+export const ltr = (x: string) => `\u2066${x}\u2069`;
+export const signed = (v: number, d = 1, unit = '') => ltr((v > 0 ? '+' : '') + fmt(v, d) + unit);
+const UNITS: Record<string, string> = { kg: 'كغ', cm: 'سم', ml: 'مل', min: 'دقيقة', bpm: 'نبضة', ms: 'ملّي ثانية', km: 'كم', kcal: 'سعرة', h: 'ساعة' };
+export const unitIn = (u: string | undefined, ar: boolean) => (ar ? UNITS[u ?? ''] ?? u ?? '' : u ?? '');

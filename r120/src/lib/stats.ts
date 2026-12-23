@@ -30,9 +30,9 @@ export function forecast(points: Point[], today: Day, min = { days: 14, obs: 7 }
 /** Pearson correlation of paired days, optionally b on the day after a. Says nothing about cause. */
 export function association(a: Point[], b: Point[], lag = 0, minN = 10) {
   const m = new Map(b.map((x) => [x.day, x.value])), pairs = a.flatMap((x) => { const y = m.get(addDays(x.day, lag)); return y === undefined ? [] : [[x.value, y] as const]; }), n = pairs.length;
-  if (n < minN) return { ok: false as const, n, minN };
+  if (n < minN) return { ok: false as const, n, minN, flat: false };
   const mx = mean(pairs.map((p) => p[0]))!, my = mean(pairs.map((p) => p[1]))!, sxy = pairs.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0), sx = Math.sqrt(pairs.reduce((s, p) => s + (p[0] - mx) ** 2, 0)), sy = Math.sqrt(pairs.reduce((s, p) => s + (p[1] - my) ** 2, 0));
-  if (!sx || !sy) return { ok: false as const, n, minN };
+  if (!sx || !sy) return { ok: false as const, n, minN, flat: true };
   const r = Math.max(-1, Math.min(1, sxy / (sx * sy))), z = Math.atanh(Math.max(-0.999999, Math.min(0.999999, r))), h = 1.96 / Math.sqrt(n - 3);
   return { ok: true as const, n, r, low: Math.tanh(z - h), high: Math.tanh(z + h), clear: Math.tanh(z - h) > 0 || Math.tanh(z + h) < 0 };
 }

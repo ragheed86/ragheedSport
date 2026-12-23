@@ -5,7 +5,7 @@ import { trailing, type Point } from '@/lib/stats';
 import { fmt, useApp } from './ui';
 /** Readings as dots on their real dates, the 7-day average as the line, and an optional hatched forecast that never touches the measured line. */
 export function Trend({ points, label, unit = '', goal, forecast, height = 210 }: { points: Point[]; label: string; unit?: string; goal?: number | null; forecast?: { day: Day; mid: number; low: number; high: number }[]; height?: number }) {
-  const { ar, L, s } = useApp(); if (points.length < 2) return null;
+  const { ar, L } = useApp(); if (points.length < 2) return null;
   const p = [...points].sort((a, b) => (a.day < b.day ? -1 : 1)), x0 = p[0]!.day, end = forecast?.at(-1)?.day ?? p.at(-1)!.day;
   const rows = [...p.map((q) => ({ x: diff(x0, q.day), v: q.value, avg: trailing(p, q.day, 7), mid: undefined as number | undefined, band: undefined as [number, number] | undefined })), ...(forecast ?? []).map((f) => ({ x: diff(x0, f.day), v: undefined, avg: undefined, mid: f.mid, band: [f.low, f.high] as [number, number] }))];
   const day = (x: number) => fmtDay(addDays(x0, x), ar, { day: 'numeric', month: 'short' }), vals = rows.flatMap((r) => [r.v, r.avg, ...(r.band ?? [])]).filter((v): v is number => typeof v === 'number'), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.15 || 1;
@@ -14,8 +14,8 @@ export function Trend({ points, label, unit = '', goal, forecast, height = 210 }
     <Tooltip cursor={{ stroke: 'var(--dim)' }} content={({ payload }) => { const r = payload?.[0]?.payload as (typeof rows)[number] | undefined; return r ? <div dir={ar ? 'rtl' : 'ltr'} className="bg-fg px-3 py-2 text-sm text-bg"><b>{day(r.x)}</b><br />{r.v !== undefined ? `${L('قياس', 'Reading')} ${fmt(r.v)} ${unit}` : `${L('توقع', 'Forecast')} ${fmt(r.band![0])} – ${fmt(r.band![1])} ${unit}`}</div> : null; }} />
     {goal != null && <ReferenceLine y={goal} stroke="var(--good)" strokeDasharray="2 5" ifOverflow="extendDomain" />}
     {forecast && <Area dataKey="band" stroke="none" fill="var(--dim)" fillOpacity={0.28} isAnimationActive={false} connectNulls />}{forecast && <Line dataKey="mid" stroke="var(--dim)" strokeWidth={2} strokeDasharray="6 6" dot={false} isAnimationActive={false} connectNulls />}
-    <Line dataKey="avg" stroke="var(--hot)" strokeWidth={3} dot={false} connectNulls isAnimationActive={!s.reduceMotion} /><Line dataKey="v" stroke="none" dot={{ r: 3, fill: 'var(--fg)', strokeWidth: 0 }} isAnimationActive={false} /></ComposedChart></ResponsiveContainer></div>
-    <figcaption className="flex flex-wrap gap-x-4 text-sm text-dim"><span>● {L('قياس', 'Reading')}</span><span className="text-hotx">━ {L('متوسط ٧ أيام', '7-day average')}</span>{forecast && <span>▒ {L('توقع', 'Forecast')}</span>}{goal != null && <span className="text-good">┄ {L('الهدف', 'Goal')}</span>}</figcaption></figure>;
+    <Line dataKey="avg" stroke="var(--hot)" strokeWidth={3} dot={false} connectNulls isAnimationActive={false} /><Line dataKey="v" stroke="none" dot={{ r: 3, fill: 'var(--fg)', strokeWidth: 0 }} isAnimationActive={false} /></ComposedChart></ResponsiveContainer></div>
+    <figcaption className="flex flex-wrap gap-x-4 text-sm text-dim"><span>● {L('قياس', 'Reading')}</span><span className="text-hotx">━ {L('متوسط 7 أيام', '7-day average')}</span>{forecast && <span>▒ {L('توقع', 'Forecast')}</span>}{goal != null && <span className="text-good">┄ {L('الهدف', 'Goal')}</span>}</figcaption></figure>;
 }
 export function Bars({ points, label, goal, unit = '', height = 170 }: { points: Point[]; label: string; goal?: number; unit?: string; height?: number }) {
   const { ar, L } = useApp(); if (!points.length) return null;

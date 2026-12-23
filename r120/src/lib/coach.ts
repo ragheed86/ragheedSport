@@ -40,7 +40,7 @@ export function ask(q: string, d: Data, days: number, ar = L.ar): Answer {
     return { topic, facts, gaps, text: best >= 10 ? t('وصلت للعشرة وعدّيتها.', 'You are already at ten.') : t(`باقيلك ${10 - best} لتوصل لعشر عقلات. المحطة الجاية ${next}.`, `${10 - best} to go. The next milestone is ${next}.`) };
   }
   if (topic === 'recomp') {
-    const w = pts('weight'), c = pts('waist'), fw = fit(w), fc = fit(c); if (!fw || !fc || w.length < 4 || c.length < 2) return none(`عندي ${w.length} قياس وزن و${c.length} قياس خصر. بدي ٤ أوزان وقياسين خصر على الأقل.`, `${w.length} weights and ${c.length} waists; at least 4 and 2 are needed.`);
+    const w = pts('weight'), c = pts('waist'), fw = fit(w), fc = fit(c); if (!fw || !fc || w.length < 4 || c.length < 2) return none(`عندي ${w.length} قياس وزن و${c.length} قياس خصر. بدي 4 أوزان وقياسين خصر على الأقل.`, `${w.length} weights and ${c.length} waists; at least 4 and 2 are needed.`);
     const a = fw.slope * 7, b = fc.slope * 7; facts.push({ label: t('تغيّر الوزن بالأسبوع', 'Weight per week'), value: `${n1(a)} ${t('كغ', 'kg')}` }, { label: t('تغيّر الخصر بالأسبوع', 'Waist per week'), value: `${n1(b)} ${t('سم', 'cm')}` }, { label: t('قياسات الوزن', 'Weights'), value: String(w.length), day: w.at(-1)!.day }, { label: t('قياسات الخصر', 'Waists'), value: String(c.length), day: c.at(-1)!.day });
     const flat = Math.abs(a) < 0.2, down = b < -0.1; if (!pts('muscle').length && !pts('fat').length) gaps.push(t('ما في قياس عضلات أو دهون ليأكد السبب.', 'No muscle or fat reading to confirm why.'));
     return { topic, facts, gaps, text: flat && down ? t('الأرقام بتأكد: الوزن شبه ثابت والخصر عم ينزل. هالشي ممكن يصير لما تنزل الدهون وتزيد العضلات أو الماء، بس الوزن والخصر لحالهم ما بيثبتوا السبب.', 'The records agree: weight is about flat while waist is falling. Losing fat while gaining muscle or water can look like this, but these two numbers alone cannot prove it.') : t(`الأرقام بهالفترة ما بتقول هيك: الوزن ${n1(a)} كغ والخصر ${n1(b)} سم بالأسبوع.`, `The records don't show that here: weight ${n1(a)} kg and waist ${n1(b)} cm a week.`) };
@@ -56,7 +56,7 @@ export function ask(q: string, d: Data, days: number, ar = L.ar): Answer {
   }
   if (topic === 'weight') {
     const w = pts('weight'); if (w.length < 2) return none(`عندي ${w.length} قياس وزن بهالفترة.`, `${w.length} weight reading(s) in this range.`);
-    const a = w[0]!, b = w.at(-1)!, avg = trailing(w, d.today, 7), dlt = b.value - a.value; facts.push({ label: t('أول قياس', 'First'), value: n1(a.value), day: a.day }, { label: t('آخر قياس', 'Latest'), value: n1(b.value), day: b.day }); if (avg !== null) facts.push({ label: t('متوسط ٧ أيام', '7-day average'), value: n1(avg) }); else gaps.push(t('ما في وزن بآخر ٧ أيام.', 'No weight in the last 7 days.'));
+    const a = w[0]!, b = w.at(-1)!, avg = trailing(w, d.today, 7), dlt = b.value - a.value; facts.push({ label: t('أول قياس', 'First'), value: n1(a.value), day: a.day }, { label: t('آخر قياس', 'Latest'), value: n1(b.value), day: b.day }); if (avg !== null) facts.push({ label: t('متوسط 7 أيام', '7-day average'), value: n1(avg) }); else gaps.push(t('ما في وزن بآخر 7 أيام.', 'No weight in the last 7 days.'));
     return { topic, facts, gaps, text: Math.abs(dlt) < 0.05 ? t('الوزن ثابت بهالفترة.', 'Weight is unchanged.') : t(`${dlt < 0 ? 'نزلت' : 'زدت'} ${n1(Math.abs(dlt))} كغ بين القياسين.`, `${dlt < 0 ? 'Down' : 'Up'} ${n1(Math.abs(dlt))} kg between the two readings.`) };
   }
   if (topic === 'kettlebell') {

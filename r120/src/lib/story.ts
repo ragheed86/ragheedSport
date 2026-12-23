@@ -2,7 +2,7 @@ import type { Day } from './dates';
 import { db, stamp, toBlob } from './db';
 import type { Scene as Shot } from './film';
 import type { Clip, Journal, Photo, Scene } from './types';
-export const CHAPTERS: [1 | 2 | 3 | 4, string, string][] = [[1, 'قرار البداية', 'The decision'], [2, 'أيام الصعوبة', 'The hard days'], [3, 'الإتقان', 'Mastery'], [4, 'اليوم ١٢٠', 'Day 120']];
+export const CHAPTERS: [1 | 2 | 3 | 4, string, string][] = [[1, 'قرار البداية', 'The decision'], [2, 'أيام الصعوبة', 'The hard days'], [3, 'الإتقان', 'Mastery'], [4, 'اليوم 120', 'Day 120']];
 export const chapterOf = (n: number): 1 | 2 | 3 | 4 => (n <= 30 ? 1 : n <= 60 ? 2 : n <= 100 ? 3 : 4);
 /** Suggested scenes: first and spaced photos, the best approved clip per chapter, approved journal lines. Never adds something twice. */
 export async function suggest(nOf: (d: Day) => number | undefined): Promise<number> {
