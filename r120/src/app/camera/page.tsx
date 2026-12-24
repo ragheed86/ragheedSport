@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { CoachCam } from '@/components/coach-cam';
 import { ClipView } from '@/components/clip-view';
-import { Btn, Check, Empty, Field, Note, Num, Page, Row, Sec, Seg, useApp } from '@/components/ui';
+import { Btn, Check, Empty, Field, FilePick, Note, Num, Page, Row, Sec, Seg, useApp } from '@/components/ui';
 import { fmtDay } from '@/lib/dates';
 import { db } from '@/lib/db';
 import { DRILLS, type DrillKey } from '@/lib/pose';
@@ -20,7 +20,7 @@ export default function Camera() {
     <div className="mb-4 border-s-4 border-hot ps-4"><p className="text-lg font-bold">{d.view === 'side' ? L('حط الجوال على جنبك، على ارتفاع الورك.', 'Put the phone at your side, at hip height.') : L('حط الجوال قدامك، على ارتفاع الصدر.', 'Put the phone in front of you, at chest height.')}</p><p className="text-dim">{L('ابعد مترين أو تلاتة لحد ما يبين جسمك كامل.', 'Step back two or three metres until your whole body shows.')}</p></div>
     <Check checked={skel} onChange={setSkel}>{L('ارسم الهيكل والزاوية', 'Show skeleton and angle')}</Check><Check checked={voice} onChange={setVoice}>{L('التصحيح بالصوت', 'Spoken corrections')}</Check><Check checked={rec && can} onChange={setRec}>{L('سجّل المجموعة على الجوال', 'Record the set on this device')}{!can && <span className="block text-sm text-dim">{L('هالمتصفح ما بيدعم التسجيل.', 'This browser cannot record.')}</span>}</Check>{rec && can && <Check checked={mic} onChange={setMic}>{L('مع صوت المايك (إذن منفصل)', 'With microphone (separate permission)')}</Check>}
     {!!clips?.some((c) => c.track.length) && <Field label={L('شبح تسجيل سابق فوق صورتك', 'Ghost of an earlier recording')}><select value={ghost} onChange={(e) => setGhost(e.target.value)}><option value="">{L('بدون', 'None')}</option>{clips.filter((c) => c.track.length).map((c) => <option key={c.id} value={c.id}>{fmtDay(c.day, ar, { day: 'numeric', month: 'short' })}: {c.held ? `${c.held}″` : c.clean}</option>)}</select></Field>}
-    <Btn kind="slab" className="mt-6 w-full py-5 text-2xl" onClick={() => setRun({})}>{L('افتح الكاميرا', 'Open the camera')}</Btn><Field label={L('أو حلّل فيديو من جوالك', 'Or analyse a video you have')}><input type="file" accept="video/*" onChange={(e) => { const file = e.target.files?.[0]; if (file) setRun({ file }); }} /></Field>
+    <Btn kind="slab" className="mt-6 w-full py-5 text-2xl" onClick={() => setRun({})}>{L('افتح الكاميرا', 'Open the camera')}</Btn><Field label={L('أو حلّل فيديو من جوالك', 'Or analyse a video you have')}><FilePick accept="video/*" onChange={(e) => { const file = e.target.files?.[0]; if (file) setRun({ file }); }} /></Field>
     <Note tone="warn">{ar ? d.limits.ar : d.limits.en} {L('الكاميرا بتساعدك تراجع حركتك، وما بتضمن إنها آمنة. وقّف إذا حسيت بوجع.', 'The camera helps you review; it cannot promise a movement is safe. Stop if something hurts.')}</Note>
     <Sec title={L('جلسات الكاميرا', 'Camera sessions')}>{clips?.length ? clips.map((c) => <Row key={c.id} onClick={() => setView(c)}><span>{fmtDay(c.day, ar)}<span className="block text-sm text-dim">{c.media ? L('مع فيديو', 'With video') : L('أرقام بس', 'Numbers only')}{c.marks.length > 0 && `، ${c.marks.length} ${L('ملاحظة', 'notes')}`}</span></span><Num className="text-4xl">{c.held ? `${c.held}″` : `${c.clean}/${c.reps}`}</Num></Row>) : <Empty>{L('أول مجموعة قدام الكاميرا بتنحفظ هون.', 'Your first camera set is kept here.')}</Empty>}</Sec>
     {view && <ClipView clip={view} onClose={() => setView(null)} />}</Page>;

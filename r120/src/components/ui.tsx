@@ -35,6 +35,11 @@ export const Note = ({ children, tone = 'dim' }: { children: ReactNode; tone?: '
 export const Empty = ({ children, action }: { children: ReactNode; action?: ReactNode }) => <div className="border border-dashed border-dim p-5 text-dim"><p>{children}</p>{action && <div className="mt-3 text-fg">{action}</div>}</div>;
 
 export const Field = ({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) => <label className="mb-4 block"><span className="block text-[15px] font-medium">{label}</span>{children}{hint && <span className="mt-1 block text-sm text-dim">{hint}</span>}</label>;
+/** File box with our own words: the browser's own button follows the phone's language, not the app's. */
+export function FilePick({ onChange, ...p }: InputHTMLAttributes<HTMLInputElement>) {
+  const { L } = useApp(), [n, setN] = useState<string[]>([]);
+  return <span className="relative mt-2 flex min-h-14 items-center border-2 border-fg px-4 font-bold focus-within:outline-2 focus-within:outline-offset-2"><input type="file" {...p} className="absolute inset-0 size-full cursor-pointer opacity-0" onChange={(e) => { setN([...(e.target.files ?? [])].map((f) => f.name)); onChange?.(e); }} /><span className="truncate">{n.length > 1 ? L(`${n.length} ملفات`, `${n.length} files`) : n[0] ? <bdi>{n[0]}</bdi> : p.multiple ? L('اختار ملفات', 'Choose files') : L('اختار ملف', 'Choose a file')}</span></span>;
+}
 export const Input = ({ label, hint, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode }) => <Field label={label} hint={hint}><input {...p} /></Field>;
 /** Number box that accepts Arabic digits and a comma, and reports null while empty or out of range. */
 export function NumIn({ label, value, onChange, min = 0, max = 1e6, hint, unit, placeholder }: { label: string; value: number | null; onChange: (v: number | null) => void; min?: number; max?: number; hint?: ReactNode; unit?: string; placeholder?: string }) {

@@ -35,7 +35,7 @@ export function App({ children }: { children: ReactNode }) {
   if (!ctx || (!s!.onboarded && path !== '/onboarding/')) return <div className="grid min-h-dvh place-items-center"><span className="num text-[34vw] text-line">120</span></div>;
   const bare = path === '/onboarding/' || path.startsWith('/play') || path.startsWith('/coach-cam');
   return <AppCtx.Provider value={ctx}><MotionConfig reducedMotion={s!.reduceMotion ? 'always' : 'user'}><Lock><div className={bare ? '' : 'lg:ps-60'}>{!bare && <Nav path={path} />}<main className={bare ? '' : 'mx-auto max-w-6xl pb-[calc(env(safe-area-inset-bottom)+104px)] lg:pb-16'}>{children}</main>{!bare && <Reminders />}</div></Lock>{NATIVE && s!.onboarded && <NativeHost />}
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] z-50 lg:start-auto lg:w-96">{msg && <p className="bg-fg p-4 font-medium text-bg">{msg}</p>}</div></MotionConfig></AppCtx.Provider>;
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+136px)] z-50 lg:start-auto lg:w-96">{msg && <p className="bg-fg p-4 font-medium text-bg">{msg}</p>}</div></MotionConfig></AppCtx.Provider>;
 }
 function Nav({ path }: { path: string }) {
   const { L, ar } = useApp(), on = (h: string) => (h === '/' ? path === '/' : h === '/more/' ? MODULES.some((m) => path.startsWith(m.href)) || path === h : path.startsWith(h));

@@ -8,13 +8,16 @@ import { db, saveSettings } from '@/lib/db';
 import { metric } from '@/lib/metrics';
 import { healthLog, NATIVE, phone, syncHealth, writeHealth, type HealthLog, type RemindState } from '@/lib/native';
 import { rings } from '@/lib/remind';
+import { landmarker, recMime } from '@/lib/vision';
 import { Btn, Check, Note, Num, Row, Sec, useApp } from './ui';
 
 /** Runs behind every screen of the iPhone app: opens the screen a reminder points to, keeps the ringing schedule current and syncs Apple Health. */
 export function NativeHost() {
-  const { s, today, now, ar, L } = useApp(), w = useWorld(s, today), router = useRouter(), last = useRef(''), hour = Math.floor(now / 36e5);
+  const { s, today, now, ar, L } = useApp(), w = useWorld(s, today), router = useRouter(), last = useRef(''), [again, setAgain] = useState(0), hour = Math.floor(now / 36e5);
   useEffect(() => { const go = () => { void phone<{ route: string }>('launchRoute').then((r) => { if (r.route.startsWith('/')) router.push(r.route); }).catch(() => {}); }; go(); addEventListener('r120-open', go); return () => removeEventListener('r120-open', go); }, [router]);
   useEffect(() => { const f = () => { const light = document.documentElement.dataset.theme === 'light'; void phone('setStyle', { style: light ? 'LIGHT' : 'DARK' }, 'SystemBars').catch(() => {}); }; f(); const o = new MutationObserver(f); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); return () => o.disconnect(); }, []);
+  // allowed just now, here or in iPhone Settings: iOS refused the earlier schedule, so send it again
+  useEffect(() => { const f = () => { if (document.hidden) return; last.current = ''; setAgain((n) => n + 1); }; addEventListener('r120-allowed', f); document.addEventListener('visibilitychange', f); return () => { removeEventListener('r120-allowed', f); document.removeEventListener('visibilitychange', f); }; }, []);
   // Health: when the app opens or comes back, at most every five minutes
   useEffect(() => { if (!s.consent.health) return; const f = () => { if (!document.hidden && Date.now() - (healthLog()?.at ?? 0) > 3e5) void syncHealth(s); }; f(); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, [s]);
   const edits = useLiveQuery(async () => `${(await db.sessions.toArray()).reduce((n, x) => (x.done ? Math.max(n, x.updatedAt) : n), 0)}|${(await db.measures.where({ metric: 'weight' }).toArray()).reduce((n, x) => (x.source === 'manual' ? Math.max(n, x.updatedAt) : n), 0)}`, []);
@@ -22,8 +25,8 @@ export function NativeHost() {
   useEffect(() => {
     if (!w) return; const d = w.byDay.get(today), done: string[] = []; if (w.photoDays.has(today)) done.push(`${today}.photo`); if (d?.status === 'complete') done.push(`${today}.workout`, `${today}.prep`); if (d?.log?.mood) done.push(`${today}.review`);
     const items = rings(s, w.days.filter((x) => x.day >= today).slice(0, 45).map((x) => ({ day: x.day, training: x.scheduled, off: x.status === 'paused' })), Date.now(), new Set(done), ar).slice(0, 58), key = JSON.stringify([items, done]); if (key === last.current) return;
-    const t = setTimeout(() => { last.current = key; void phone('remindersSet', { items, done, snooze: L('ذكّرني بعد ربع ساعة', 'Remind me in 15 min') }).then(() => dispatchEvent(new Event('r120-rings'))).catch(() => { last.current = ''; }); }, 800); return () => clearTimeout(t);
-  }, [w, s, today, hour, ar, L]);
+    const t = setTimeout(() => { last.current = key; void phone<{ scheduled: number }>('remindersSet', { items, done, snooze: L('ذكّرني بعد ربع ساعة', 'Remind me in 15 min') }).then((r) => { if (r.scheduled < items.length) last.current = ''; dispatchEvent(new Event('r120-rings')); }).catch(() => { last.current = ''; }); }, 800); return () => clearTimeout(t);
+  }, [w, s, today, hour, ar, L, again]);
   return null;
 }
 
@@ -49,9 +52,21 @@ export function PhoneReminders() {
   const { s, L, ar, toast } = useApp(), [st, setSt] = useState<RemindState | null>(null), load = useCallback(() => void phone<RemindState>('remindersState').then(setSt).catch(() => {}), []);
   useEffect(() => { load(); addEventListener('r120-rings', load); document.addEventListener('visibilitychange', load); return () => { removeEventListener('r120-rings', load); document.removeEventListener('visibilitychange', load); }; }, [load]);
   if (!st) return null;
-  return <div className="mt-4">{st.permission === 'ask' && <Btn kind="slab" onClick={async () => { setSt(await phone<RemindState>('remindersAsk')); }}>{L('فعّل التنبيهات', 'Turn on notifications')}</Btn>}
+  return <div className="mt-4">{st.permission === 'ask' && <Btn kind="slab" onClick={async () => { setSt(await phone<RemindState>('remindersAsk')); dispatchEvent(new Event('r120-allowed')); }}>{L('فعّل التنبيهات', 'Turn on notifications')}</Btn>}
     {st.permission === 'denied' && <><Note tone="warn">{L('التنبيهات مقفولة لهالتطبيق من إعدادات الآيفون.', 'Notifications are off for this app in iPhone Settings.')}</Note><Btn onClick={() => void phone('openSettings')}>{L('افتح الإعدادات', 'Open Settings')}</Btn></>}
     {st.permission === 'granted' && <><Row><span>{L('تنبيهات مجدولة على جوالك', 'Scheduled on this phone')}{st.next > 0 && <span className="block text-sm text-dim">{L('الجاي', 'Next')}: {fmtDay(dayIn(st.next, s.tz), ar, { weekday: 'long' })} {fmtTime(st.next, s.tz)}</span>}</span><Num className="text-3xl">{st.waiting}</Num></Row><Btn onClick={async () => { await phone('remindersTest', { title: L('التنبيهات شغّالة', 'Notifications work'), seconds: 5 }); toast(L('اطلع من التطبيق، رح يرن بعد 5 ثواني.', 'Leave the app; it rings in 5 seconds.')); }}>{L('جرّب التنبيه', 'Try one')}</Btn></>}
     <Note>{L('بترن والتطبيق مسكّر، بدون نت. إذا خلصت الشي قبل موعده، بينلغى تنبيهه لحاله. واللي بيوقع بساعات الهدوء بينتظر لآخرها.', 'They ring while the app is closed, without internet. Finish something early and its reminder is cancelled. One inside quiet hours waits until they end.')}</Note></div>;
+}
+/** A self-check the person can run on their own phone: the parts a simulator or a browser can't vouch for. */
+export function PhoneCheck() {
+  const { L } = useApp(), [res, setRes] = useState<[string, boolean][] | null>(null), [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true); const out: [string, boolean][] = [], t = async (n: string, f: () => unknown) => { let ok = false; try { ok = !!(await f()); } catch { /* shown as not working */ } out.push([n, ok]); setRes([...out]); };
+    await t(L('محرّك تصحيح الحركة', 'Form engine'), async () => { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d')!.fillRect(0, 0, 256, 256); const r = (await landmarker('IMAGE')).detect(c), ok = r.landmarks.length === 0; r.close?.(); return ok; });
+    await t(L('تسجيل الفيديو', 'Video recording'), () => recMime()?.startsWith('video/mp4') && HTMLCanvasElement.prototype.captureStream);
+    await t(L('تسجيل الصوت', 'Voice recording'), () => recMime(true)); await t(L('الكاميرا متاحة', 'Camera present'), async () => (await navigator.mediaDevices.enumerateDevices()).some((d) => d.kind === 'videoinput'));
+    await t(L('النسخة المشفّرة', 'Encrypted backup'), () => crypto.subtle && isSecureContext); await t(L('صحة أبل', 'Apple Health'), async () => (await phone<{ available: boolean }>('healthState')).available); await t(L('التنبيهات', 'Notifications'), async () => (await phone<RemindState>('remindersState')).permission === 'granted'); setBusy(false);
+  };
+  return <Sec title={L('فحص الجهاز', 'Device check')}><p className="mb-3 text-dim">{L('بيتأكد إن كل شي شغّال على جوالك. ما بيفتح الكاميرا وما بيحفظ شي.', 'Checks that everything works on this phone. It opens no camera and saves nothing.')}</p><Btn disabled={busy} onClick={run}>{busy ? L('عم نفحص', 'Checking') : L('افحص جوالي', 'Check my phone')}</Btn>{res?.map(([n, ok]) => <Row key={n} className="min-h-11"><span>{n}</span><b className={ok ? 'text-good' : 'text-hotx'}>{ok ? L('شغّال', 'Works') : L('مو شغّال', 'Not working')}</b></Row>)}{res && !busy && <p className="mt-3 text-sm text-dim" role="status">{L('خلص الفحص.', 'Check finished.')}</p>}</Sec>;
 }
 export { NATIVE };
