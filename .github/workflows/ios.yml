@@ -2,7 +2,9 @@ name: iPhone app
 # Builds the Xcode project and walks through it in the simulator with made-up readings. Nothing is signed or published.
 on: { push: { branches: [ios-v2], paths: ['r120/**', '.github/workflows/ios.yml'] }, workflow_dispatch: {} }
 permissions: { contents: read }
-concurrency: { group: ios-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   screens:
     runs-on: ubuntu-latest

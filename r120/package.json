@@ -14,7 +14,8 @@
     "test:db": "bash scripts/test-db.sh",
     "import": "node scripts/import-movekit.mjs",
     "icons": "node scripts/icons.mjs",
-    "ios": "node scripts/ios.mjs"
+    "ios": "node scripts/ios.mjs",
+    "e2e:ios": "playwright test -c e2e-native.config.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
