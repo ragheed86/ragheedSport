@@ -40,7 +40,8 @@ final class R120UITests: XCTestCase {
         sleep(4)
         open("ربط الصحة والاستيراد")
         tap("زامن هلق")
-        let minutes = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'دقائق التمرين'")).firstMatch
+        reach(app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'شو وصل لحد الآن'")).firstMatch)
+        let minutes = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'دقائق التمرين'")).firstMatch
         XCTAssertTrue(minutes.waitForExistence(timeout: 30), "the workout did not reach Apple Health")
         shot("04-workout-in-health")
 
@@ -80,7 +81,14 @@ final class R120UITests: XCTestCase {
 
     private func reach(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 20), "missing: \(element)")
-        for _ in 0..<14 where !element.isHittable { app.swipeUp(velocity: .slow) }
+        // the reminder bar and the tab bar lie over the bottom of the page, and a tap there would land on them
+        let isTab = element.elementType == .link && element.frame.minY > app.frame.height - 110
+        for _ in 0..<14 {
+            let before = element.frame
+            if isTab || element.isHittable && before.maxY <= app.frame.height - 230 { break }
+            app.swipeUp(velocity: .slow)
+            if element.isHittable && element.frame == before { break } // the page does not scroll any further
+        }
         element.tap()
     }
 
@@ -107,8 +115,13 @@ final class R120UITests: XCTestCase {
                     let choice = host.descendants(matching: .any).matching(past).firstMatch
                     if choice.waitForExistence(timeout: 3) { choice.tap() }
                     let button = host.buttons.matching(next).firstMatch
+                    if !every.exists, !choice.exists, !button.exists, !host.navigationBars["Health Access"].exists { return }
+                    // on iOS 27 the button is not there at all until the list is scrolled
+                    for _ in 0..<8 {
+                        if button.exists && button.isHittable { break }
+                        host.swipeUp()
+                    }
                     guard button.waitForExistence(timeout: 3) else { return }
-                    for _ in 0..<5 where !button.isHittable { host.swipeUp() }
                     button.tap()
                 }
                 return
