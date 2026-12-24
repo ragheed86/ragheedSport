@@ -5,7 +5,7 @@
 | Google Health API (Fitbit band) | implemented, tested against sample replies, needs a client ID | browser sign-in, read-only, one-hour token kept for the visit |
 | Apple Health export | implemented and tested with generated files | the export zip is read on the device in pieces |
 | CSV and JSON | implemented and tested | preview first, unknown units skipped and counted |
-| HealthKit live | needs a native app | not possible from a web page |
+| Apple Health live | in the iPhone app, both ways | see [IOS](IOS.md) |
 | Health Connect | needs a native Android app | not possible from a web page |
 | WHOOP | needs a server and keys | its sign-in needs a secret that can't live in a browser |
 

@@ -1,6 +1,6 @@
 # R120
 
-A private 120-day training app: kettlebell, jump rope and pull-ups, a camera coach that runs on the phone, body measurements, sleep, daily photos, a transformation video and a personal documentary. Arabic first, English included. No account and no server: everything stays in the browser on the device.
+A private 120-day training app: kettlebell, jump rope and pull-ups, a camera coach that runs on the phone, body measurements, sleep, daily photos, a transformation video and a personal documentary. Arabic first, English included. No account and no server: everything stays on the device. It runs as a website and as an iPhone app.
 
 ## Run it
 
@@ -27,6 +27,8 @@ npm run e2e          # browser tests against out/; set CHROMIUM=/path to use an 
 - `npm run import -- <path to a MoveKit exercise-database clone>` refreshes the exercise library. Running it twice changes nothing.
 - `npm run site` builds and replaces `/docs`, which is the live site once it reaches `main`.
 - `npm run icons` redraws the app icon.
+
+- `npm run ios` fills the Xcode project; see [IOS](IOS.md).
 
 Start with [PRD](PRD.md) and [ARCHITECTURE](ARCHITECTURE.md). What works and what doesn't is in [ROADMAP](ROADMAP.md).
 

@@ -21,7 +21,8 @@
 | Health | CSV, JSON, Apple Health file | tested |
 | Health | Google Health (Fitbit band) | credentials |
 | Health | WHOOP | credentials, and needs a server |
-| Health | HealthKit and Health Connect live | planned, needs native apps |
+| Health | Apple Health live, in the iPhone app | checked in the simulator, not yet on a real iPhone |
+| Health | Health Connect live | planned, needs an Android app |
 | Sleep | Night timeline, breaks, naps, debt, consistency | tested |
 | Photos | Poses, timer, grid, ghost, light and posture hints, comparison, calendar | tested with a fake camera, device |
 | Photos | Bluetooth shutter | device |

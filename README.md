@@ -1,54 +1,10 @@
-# حبل ١٢٠
+# R120
 
-تطبيق آيفون لرحلة 120 يوم. كل البيانات والصور بتضل على الجهاز.
+The app lives in [r120/](r120/): a website and an iPhone app from the same screens.
 
-## التشغيل على الآيفون
+- Website: built into `docs/`, live at https://ragheed86.github.io/ragheedSport/
+- iPhone: the Xcode project is in [r120/ios](r120/ios), described in [r120/IOS.md](r120/IOS.md)
 
-بدك ماك عليه النسخ التالية أو أحدث:
+`www/`, `src/` and `tools/` are version 1, kept for reference. Its iPhone project was replaced by the one above.
 
-- Xcode 27
-- Node 24
-
-من مجلد المشروع:
-
-```bash
-npm install
-npm run ios
-```
-
-بيفتح المشروع. اختار حسابك من قسم التوقيع، ووصّل الآيفون، واضغط زر التشغيل.
-
-## نسخة الويب
-
-الملفات الجاهزة بمجلد
-
-`docs`
-
-ولتحديثها بعد أي تعديل:
-
-```bash
-npm run web
-```
-
-## الاختبارات
-
-```bash
-npm test
-```
-
-## الملفات
-
-```
-www/js/pose.js      قواعد تصحيح الحركة والعد
-www/js/plan.js      برنامج الـ120 يوم وشجرة المهارات
-www/js/library.js   التمارين المسحوبة
-www/js/health.js    صحة آبل والتنبيهات
-www/js/camera.js    الكاميرا والمونتاج
-tools/extract.py    إعادة سحب التمارين
-```
-
-## المصادر
-
-Exercise data by [MoveKit](https://movekit.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Arabic names of two exercises were changed.
-
-Pose detection by MediaPipe (Apache 2.0). Fonts: Lalezar and Readex Pro (SIL OFL).
+Exercise data by [MoveKit](https://movekit.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Pose detection by MediaPipe (Apache 2.0).
