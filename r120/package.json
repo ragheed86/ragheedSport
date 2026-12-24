@@ -1,6 +1,6 @@
 {
   "name": "r120",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,8 @@
     "e2e": "playwright test",
     "test:db": "bash scripts/test-db.sh",
     "import": "node scripts/import-movekit.mjs",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "ios": "node scripts/ios.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
@@ -30,6 +31,8 @@
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/react": "^16.3.3",

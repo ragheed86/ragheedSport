@@ -4,6 +4,7 @@ import { db, stamp } from '@/lib/db';
 import { Coach, DRILLS, FAULTS, Feedback, ghostTime, pack, TRACKED, unpack, viewpoint, type DrillKey, type Joint, type Lm } from '@/lib/pose';
 import type { Clip, Track } from '@/lib/types';
 import { beep, hush, say } from '@/lib/sound';
+import { screenOn } from '@/lib/native';
 import { camError, landmarker, openCam, recMime } from '@/lib/vision';
 import { Btn, cx, Num, Seg, useApp, useUrl } from './ui';
 type XY = { x: number; y: number; v: number };
@@ -20,7 +21,7 @@ export function CoachCam({ drill, file, record, audio, skeleton, voice, ghost, o
   const { L, ar, today, toast } = useApp(), d = DRILLS[drill], video = useRef<HTMLVideoElement>(null), cv = useRef<HTMLCanvasElement>(null), gv = useRef<HTMLVideoElement>(null), [facing, setFacing] = useState<'user' | 'environment'>('user'), [load, setLoad] = useState<number | null>(0), [count, setCount] = useState(0), [err, setErr] = useState(''), [n, setN] = useState({ reps: 0, clean: 0, held: 0, pace: 0, angle: null as number | null, conf: 0, sec: 0 }), [msg, setMsg] = useState<{ t: string; c: keyof typeof COL }>({ t: '', c: 'lost' }), [op, setOp] = useState(35), [mir, setMir] = useState(false), [speed, setSpeed] = useState(1), [gm, setGm] = useState<'skeleton' | 'video'>('skeleton'), [mis, setMis] = useState<string | null>(null), [lead, setLead] = useState<number | null>(null), [live, setLive] = useState(false), gu = useUrl(ghost?.media), opts = useRef({ op, mir, speed, gm, skeleton, voice }), stopRef = useRef<() => void>(() => {});
   opts.current = { op, mir, speed, gm, skeleton, voice };
   useEffect(() => {
-    let on = true, raf = 0, stream: MediaStream | null = null, rec: MediaRecorder | null = null, lock: WakeLockSentinel | null = null, url = ''; const chunks: Blob[] = [], coach = new Coach(drill), fb = new Feedback(), track: Track = []; let t0 = 0, dur = 0, lastSample = -1e9, lastMsg = 0, seen = -1, ts = 0, misN = 0, misOn = false; const v = video.current!, wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    let on = true, raf = 0, stream: MediaStream | null = null, rec: MediaRecorder | null = null, lock: Awaited<ReturnType<typeof screenOn>> | null = null, url = ''; const chunks: Blob[] = [], coach = new Coach(drill), fb = new Feedback(), track: Track = []; let t0 = 0, dur = 0, lastSample = -1e9, lastMsg = 0, seen = -1, ts = 0, misN = 0, misOn = false; const v = video.current!, wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const end = async () => { if (!on) return; on = false; cancelAnimationFrame(raf); hush(); void lock?.release().catch(() => {}); let media: Clip['media'] = null; if (rec && rec.state !== 'inactive') { await new Promise<void>((r) => { rec!.onstop = () => r(); rec!.stop(); }); const b = new Blob(chunks, { type: rec.mimeType.split(';')[0]! }); if (b.size) media = { type: b.type, buf: await b.arrayBuffer() }; } stream?.getTracks().forEach((t) => t.stop()); if (url) URL.revokeObjectURL(url);
       if (!coach.reps && coach.held < 1000 && !coach.marks.length) { onClose(null); return; }
       const clip: Clip = { ...stamp(), day: today, drill, media, mirrored: facing === 'user', seconds: Math.round(dur / 1000), reps: coach.reps, clean: coach.clean, held: Math.floor(coach.held / 1000), marks: coach.marks, track, repTimes: coach.repTimes, aspect: v.videoWidth / Math.max(1, v.videoHeight), approved: false, session: null };
@@ -29,7 +30,7 @@ export function CoachCam({ drill, file, record, audio, skeleton, voice, ghost, o
     void (async () => {
       try {
         beep(1, 0.01); if (file) { url = URL.createObjectURL(file); v.src = url; await new Promise<void>((r, j) => { v.onloadeddata = () => r(); v.onerror = () => j(Error('video')); }); } else { stream = await openCam(facing, record && audio); if (!on) { stream.getTracks().forEach((t) => t.stop()); return; } v.srcObject = stream; await v.play(); }
-        const lm = await landmarker('VIDEO', setLoad); if (!on) return; setLoad(null); navigator.wakeLock?.request('screen').then((l) => { if (on) lock = l; else void l.release(); }).catch(() => {});
+        const lm = await landmarker('VIDEO', setLoad); if (!on) return; setLoad(null); screenOn().then((l) => { if (on) lock = l; else void l.release(); }).catch(() => {});
         if (!file) { if (opts.current.voice) say(ar ? 'خد مكانك' : 'Get into position', ar); for (let i = 5; i > 0 && on; i--) { setCount(i); beep(520); await wait(1000); } setCount(0); if (!on) return; beep(1000, 0.3); }
         if (record && stream) { const type = recMime(); try { rec = new MediaRecorder(stream, { ...(type && { mimeType: type }), videoBitsPerSecond: 4e6 }); rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); }; rec.start(1000); setLive(true); } catch { rec = null; toast(L('التسجيل ما اشتغل، والتحليل شغّال.', 'Recording did not start; analysis is running.')); } }
         if (file) { v.onended = () => void end(); await v.play(); } t0 = performance.now();

@@ -8,6 +8,7 @@ import { db } from '@/lib/db';
 import { toCSV } from '@/lib/imports';
 import { exName } from '@/lib/library';
 import { METRICS } from '@/lib/metrics';
+import { NATIVE, phone } from '@/lib/native';
 import { mean } from '@/lib/stats';
 import { bests, totals } from '@/lib/training';
 /** Weekly and 30-day report. Restrictions, private notes and private habits are never read here. */
@@ -26,5 +27,5 @@ export default function Reports() {
     <Sec title={L('الأرقام', 'Numbers')}>{rows.map(([a, b, c]) => <Row key={a} className="min-h-12"><span>{a}{c && <span className="block text-sm text-dim">{c}</span>}</span><Num className="text-3xl">{b}</Num></Row>)}</Sec>
     <Sec title={L('أرقام قياسية جديدة', 'New records')}>{rec.length ? rec.map((b) => <Row key={b.key} className="min-h-11"><span>{exName(b.ex, ar)}{b.load ? ` ${b.load} ${L('كغ', 'kg')}` : ''}{(b.assist || b.band) && L(' بمساعدة', ', assisted')}</span><Num className="text-3xl">{b.value}</Num></Row>) : <p className="text-dim">{L('ما في رقم جديد بهالفترة.', 'None this period.')}</p>}</Sec>
     <Sec title={L('تلات أولويات للجاي', 'Three priorities next')}><ol className="list-inside list-decimal text-lg leading-loose">{pri.map((x) => <li key={x.t}>{x.t}</li>)}</ol></Sec>
-    <div className="noprint flex flex-wrap gap-3"><Btn kind="slab" onClick={() => print()}>{L('طباعة أو ملف للطباعة', 'Print or PDF')}</Btn><Btn onClick={png}>{L('صورة', 'Image')}</Btn><Btn onClick={csv}>{L('جدول', 'CSV')}</Btn><Btn onClick={json}>{L('بيانات خام', 'JSON')}</Btn></div><div className="noprint"><Note>{L('الملف بيطلع من جوالك لوين ما بتختار إنت. القيود الصحية والملاحظات السرية ما بتدخل بأي تقرير.', 'The file goes only where you send it. Health restrictions and private notes are never included.')}</Note></div></Page>;
+    <div className="noprint flex flex-wrap gap-3"><Btn kind="slab" onClick={() => (NATIVE ? void phone('printPage', { name: `r120-${end}` }) : print())}>{L('طباعة أو ملف للطباعة', 'Print or PDF')}</Btn><Btn onClick={png}>{L('صورة', 'Image')}</Btn><Btn onClick={csv}>{L('جدول', 'CSV')}</Btn><Btn onClick={json}>{L('بيانات خام', 'JSON')}</Btn></div><div className="noprint"><Note>{L('الملف بيطلع من جوالك لوين ما بتختار إنت. القيود الصحية والملاحظات السرية ما بتدخل بأي تقرير.', 'The file goes only where you send it. Health restrictions and private notes are never included.')}</Note></div></Page>;
 }

@@ -1,0 +1,9 @@
+{
+	"appId": "app.r120.ragheed86",
+	"appName": "R120",
+	"webDir": "public",
+	"loggingBehavior": "none",
+	"backgroundColor": "#111211ff",
+	"zoomEnabled": false,
+	"ios": { "contentInset": "never", "handleApplicationNotifications": false }
+}

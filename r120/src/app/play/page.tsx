@@ -7,6 +7,7 @@ import { Btn, cx, Danger, Field, fmt, Go, Num, Seg, signed, Step, useApp } from 
 import { clock } from '@/lib/dates';
 import { db, stamp } from '@/lib/db';
 import { ex, exName } from '@/lib/library';
+import { screenOn } from '@/lib/native';
 import { adapt, planFor, TEMPLATES } from '@/lib/plan';
 import { beep, buzz } from '@/lib/sound';
 import { comparableKey, comparables, delta, elapsedMs, needsNewBaseline, pauseClock, pickPast, resumeClock, slotAt, timeline, totals, type Clock } from '@/lib/training';
@@ -17,7 +18,7 @@ import { RoundsTable } from '@/components/session';
 interface Live { session: string; t: Template; clock: Clock; pos: number; logged: number; rest: { from: number; to: number } | null; steps: St[]; bands: string[]; versus: 'last' | 'best' | 'off'; day: string; type: SessionType }
 const KEY = 'r120-play', load = (): Live | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Live | null; } catch { return null; } };
 export default function Play() {
-  const { s, today, L, ar, toast } = useApp(), router = useRouter(), [v, setV] = useState<Live | null>(null), [t, setT] = useState<Template | null>(null), [now, setNow] = useState(Date.now()), [fin, setFin] = useState(false), [rpe, setRpe] = useState(7), [note, setNote] = useState(''), [val, setVal] = useState(0), [sound, setSound] = useState(true), [vs, setVs] = useState<Live['versus']>('last'), [ready, setReady] = useState(false), type = useRef<SessionType>('main'), spoke = useRef(''), lock = useRef<WakeLockSentinel | null>(null);
+  const { s, today, L, ar, toast } = useApp(), router = useRouter(), [v, setV] = useState<Live | null>(null), [t, setT] = useState<Template | null>(null), [now, setNow] = useState(Date.now()), [fin, setFin] = useState(false), [rpe, setRpe] = useState(7), [note, setNote] = useState(''), [val, setVal] = useState(0), [sound, setSound] = useState(true), [vs, setVs] = useState<Live['versus']>('last'), [ready, setReady] = useState(false), type = useRef<SessionType>('main'), spoke = useRef(''), lock = useRef<Awaited<ReturnType<typeof screenOn>> | null>(null);
   const all = useLiveQuery(() => db.rounds.toArray(), []);
   const save = useCallback((n: Live | null) => { setV(n); if (n) localStorage.setItem(KEY, JSON.stringify(n)); else localStorage.removeItem(KEY); }, []);
   useEffect(() => { void (async () => {
@@ -25,7 +26,7 @@ export default function Play() {
     if (old && (await db.sessions.get(old.session))?.end === null) { setV(old); setT(old.t); setReady(true); return; }
     const own = id ? await db.templates.get(id) : undefined; setT(own ?? (id ? adapt(TEMPLATES.find((x) => x.id === id) ?? TEMPLATES[0]!, s.restrictions) : planFor(s, today) ?? adapt(TEMPLATES.find((x) => x.id === 'light')!, s.restrictions))); setReady(true);
   })(); }, []); // eslint-disable-line
-  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 200); const f = () => { setNow(Date.now()); if (!document.hidden && load()) navigator.wakeLock?.request('screen').then((l) => { lock.current = l; }).catch(() => {}); }; document.addEventListener('visibilitychange', f); return () => { clearInterval(i); document.removeEventListener('visibilitychange', f); void lock.current?.release().catch(() => {}); }; }, []);
+  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 200); const f = () => { setNow(Date.now()); if (!document.hidden && load()) screenOn().then((l) => { lock.current = l; }).catch(() => {}); }; document.addEventListener('visibilitychange', f); return () => { clearInterval(i); document.removeEventListener('visibilitychange', f); void lock.current?.release().catch(() => {}); }; }, []);
   const tl = useMemo(() => (v && (v.t.mode === 'emom' || v.t.mode === 'intervals') ? timeline(v.t.mode, v.t.rounds, v.steps.length, v.t.work, v.t.rest, 0) : null), [v?.t, v?.steps.length]); // eslint-disable-line
   const order = useMemo(() => { if (!v) return []; const out: { r: number; s: number }[] = []; if (v.t.mode === 'sets') v.steps.forEach((_, k) => { for (let r = 0; r < v.t.rounds; r++) out.push({ r, s: k }); }); else for (let r = 0; r < v.t.rounds; r++) v.steps.forEach((_, k) => out.push({ r, s: k })); return out; }, [v?.t, v?.steps.length]); // eslint-disable-line
   const sec = v ? elapsedMs(v.clock, now) / 1000 : 0, slot = tl ? slotAt(tl, sec) : null, amrap = v?.t.mode === 'amrap', at = !v ? null : tl ? (slot ? { r: slot.round, s: slot.step } : null) : amrap ? { r: Math.floor(v.pos / v.steps.length), s: v.pos % v.steps.length } : order[v.pos] ?? null;
@@ -46,7 +47,7 @@ export default function Play() {
   const start = async () => {
     beep(1000, 0.2); const id = stamp(), n = Date.now(), steps = t.steps.map((x) => { const past = all.filter((r) => r.ex === x.ex).sort((a, b) => b.createdAt - a.createdAt)[0]; return ex(x.ex)?.skill === 'kettlebell' && !x.load ? { ...x, load: past?.load || s.bells[0] || 0 } : { ...x, assist: x.assist || (x.ex.includes('machine') ? past?.assist ?? 0 : 0) }; });
     await db.sessions.add({ ...id, day: today, type: type.current, template: t.id, name: ar ? t.nameAr : t.nameEn, mode: t.mode, start: n, end: null, paused: 0, done: false, rpe: null, note: '' });
-    navigator.wakeLock?.request('screen').then((l) => { lock.current = l; }).catch(() => {});
+    screenOn().then((l) => { lock.current = l; }).catch(() => {});
     save({ session: id.id, t, clock: { startedAt: n, pausedAt: null, pausedMs: 0 }, pos: 0, logged: 0, rest: null, steps, bands: steps.map((x) => all.filter((r) => r.ex === x.ex && r.band).at(-1)?.band ?? (x.ex.includes('band') ? L('مطاط', 'band') : '')), versus: vs, day: today, type: type.current });
   };
   const done = async () => { if (!v || !st || !at || busy.current) return; busy.current = true; const last = !amrap && v.pos >= order.length - 1, from = v.rest?.to ?? v.clock.startedAt; let l = await log(v, at.s, val, Math.min(3600, Math.max(0, (now - from) / 1000)), sec); l = { ...l, pos: v.pos + 1, rest: !last && st.rest ? { from: now, to: now + st.rest * 1000 } : null }; save(l); busy.current = false; buzz(60); if (sound) beep(1300, 0.08); if (last) finish(); };

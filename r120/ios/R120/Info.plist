@@ -4,8 +4,13 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ar</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ar</string>
+		<string>en</string>
+	</array>
 	<key>CFBundleDisplayName</key>
-        <string>حبل</string>
+	<string>R120</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -21,17 +26,19 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>لتصحيح حركتك أثناء التمرين ولتصوير صورة اليوم. كل شي بيضل على جهازك.</string>
+	<string>لصورة اليوم ولتصحيح حركتك أثناء التمرين. التحليل على جوالك، والصور ما بتطلع منه.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>للمذكرات الصوتية، ولصوت فيديو التمرين إذا شغّلته. التسجيل بيضل على جوالك.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>لكتابة مذكراتك الصوتية. الكتابة على جوالك نفسه، والصوت ما بيطلع منه.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>لفتح سجلاتك وصورك ببصمة الوجه.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>لحفظ فيديو التحوّل بألبوم الصور.</string>
+	<string>لحفظ الصور والفيديو اللي بتختارهم بألبومك.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>لقراءة النوم والوزن والخطوات وعرضها برحلة الـ120 يوم.</string>
+	<string>لقراءة النوم ومرات الاستيقاظ والوزن والخطوات والنبض والتمارين، وعرضهم برحلة الـ120 يوم. بيضلوا على جوالك.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>التطبيق ما بيكتب أي بيانات بصحة آبل.</string>
-	<key>UIFileSharingEnabled</key>
-	<true/>
-	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<true/>
+	<string>لإضافة تمارينك ووزنك اللي بتسجلهم هون، إذا شغّلت هالخيار.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
@@ -41,12 +48,19 @@
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
-	<key>UILaunchStoryboardName</key>
-	<string>LaunchScreen</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Launch</string>
+	</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>
 	</array>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
@@ -60,7 +74,5 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<true/>
 </dict>
 </plist>

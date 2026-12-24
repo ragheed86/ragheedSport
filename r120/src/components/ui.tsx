@@ -1,4 +1,5 @@
 'use client';
+import { NATIVE, share } from '@/lib/native';
 import Link from 'next/link';
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { Settings } from '@/lib/types';
@@ -69,6 +70,7 @@ export function useUrl(m: Media | Blob | null | undefined) {
 }
 export function Img({ media, alt, className, hidden }: { media: Media; alt: string; className?: string; hidden?: boolean }) { const u = useUrl(media); return u ? <img src={u} alt={alt} draggable={false} className={cx(className, hidden && 'blurred')} /> : null; }
 export async function deliver(blob: Blob, name: string) {
+  if (NATIVE) return share(blob, name);
   const f = new File([blob], name, { type: blob.type }); const touch = matchMedia('(pointer:coarse)').matches;
   if (touch && navigator.canShare?.({ files: [f] })) try { await navigator.share({ files: [f] }); return true; } catch (e) { if ((e as Error).name === 'AbortError') return false; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;

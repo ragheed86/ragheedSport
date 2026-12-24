@@ -8,6 +8,16 @@ export function due(s: Settings, day: Day, now: number, o: { done: ReadonlySet<s
   if (inQuiet(o.clock, s.quiet)) return [];
   return REMINDERS.flatMap(({ key }) => { const r = s.reminders[key]; if (!r?.on || o.done.has(key) || o.fired.has(`${day}:${key}`) || (!o.training && (key === 'workout' || key === 'prep'))) return []; const t = Math.max(at(day, r.time, s.tz), o.snoozed[`${day}:${key}`] ?? 0); return now >= t ? [{ key, day, at: t, late: now - t > 36e5 }] : []; }).sort((a, b) => a.at - b.at);
 }
+export const ROUTE: Record<string, (d: Day) => string> = { photo: () => '/transformation/', prep: () => '/workout/', workout: () => '/workout/', review: (d) => '/plan/?day=' + d, bed: () => '/sleep/' };
+export interface Ring { key: string; day: Day; title: string; at: number; route: string }
+/** Notifications for the iPhone app, for the days ahead. One that falls in quiet hours waits until they end; a bedtime one there is dropped, since it would only ring in the morning. */
+export function rings(s: Settings, days: { day: Day; training: boolean; off: boolean }[], now: number, done: ReadonlySet<string>, ar = true): Ring[] {
+  return days.flatMap(({ day, training, off }) => (off ? [] : REMINDERS.flatMap((r) => {
+    const c = s.reminders[r.key]; if (!c?.on || done.has(`${day}.${r.key}`) || (!training && (r.key === 'workout' || r.key === 'prep'))) return [];
+    let t = at(day, c.time, s.tz); if (inQuiet(c.time, s.quiet)) { if (r.key === 'bed') return []; t = at(c.time < s.quiet.to ? day : addDays(day, 1), s.quiet.to, s.tz); }
+    return t > now ? [{ key: r.key, day, title: ar ? r.ar : r.en, at: t, route: ROUTE[r.key]!(day) }] : [];
+  }))).sort((a, b) => a.at - b.at);
+}
 const esc = (s: string) => s.replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
 const fold = (l: string) => { const out: string[] = []; let cur = '', n = 0; for (const ch of l) { const b = new TextEncoder().encode(ch).length; if (n + b > 73) { out.push(cur); cur = ' '; n = 1; } cur += ch; n += b; } return [...out, cur].join('\r\n'); };
 /** Calendar file for the phone's own calendar. Stable UIDs, so importing again replaces the events. */

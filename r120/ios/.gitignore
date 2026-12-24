@@ -1,0 +1,6 @@
+R120/public/
+Packages/Capacitor/
+build/
+xcuserdata/
+*.xcuserstate
+.DS_Store
