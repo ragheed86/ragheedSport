@@ -34,7 +34,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>لفتح سجلاتك وصورك ببصمة الوجه.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>لحفظ الصور والفيديو اللي بتختارهم بألبومك.</string>
+	<string>لحفظ نسخة من السلفي والصور والفيديو اللي بتختارهم بألبوم جوالك.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>لقراءة النوم ومرات الاستيقاظ والوزن والخطوات والنبض والتمارين، وعرضهم برحلة الـ120 يوم. بيضلوا على جوالك.</string>
 	<key>NSHealthUpdateUsageDescription</key>
