@@ -6,10 +6,10 @@ import { dayIn, fmtDay, fmtTime } from '@/lib/dates';
 import { useWorld } from '@/lib/data';
 import { db, saveSettings } from '@/lib/db';
 import { metric } from '@/lib/metrics';
-import { healthLog, NATIVE, phone, syncHealth, writeHealth, type HealthLog, type RemindState } from '@/lib/native';
+import { inLibrary, libraryError, toLibrary, healthLog, NATIVE, phone, syncHealth, writeHealth, type HealthLog, type RemindState } from '@/lib/native';
 import { rings } from '@/lib/remind';
 import { landmarker, recMime } from '@/lib/vision';
-import { Btn, Check, Note, Num, Row, Sec, useApp } from './ui';
+import { Btn, Check, Note, Num, Row, Sec, Seg, useApp } from './ui';
 
 /** Runs behind every screen of the iPhone app: opens the screen a reminder points to, keeps the ringing schedule current and syncs Apple Health. */
 export function NativeHost() {
@@ -23,7 +23,7 @@ export function NativeHost() {
   const edits = useLiveQuery(async () => `${(await db.sessions.toArray()).reduce((n, x) => (x.done ? Math.max(n, x.updatedAt) : n), 0)}|${(await db.measures.where({ metric: 'weight' }).toArray()).reduce((n, x) => (x.source === 'manual' ? Math.max(n, x.updatedAt) : n), 0)}`, []);
   useEffect(() => { if (!s.consent.healthWrite || !edits) return; const t = setTimeout(() => void writeHealth(s).catch(() => {}), 1500); return () => clearTimeout(t); }, [edits, s]);
   useEffect(() => {
-    if (!w) return; const d = w.byDay.get(today), done: string[] = []; if (w.photoDays.has(today)) done.push(`${today}.photo`); if (d?.status === 'complete') done.push(`${today}.workout`, `${today}.prep`); if (d?.log?.mood) done.push(`${today}.review`);
+    if (!w) return; const d = w.byDay.get(today), done: string[] = []; if (w.selfieDays.has(today)) done.push(`${today}.photo`); if (d?.status === 'complete') done.push(`${today}.workout`, `${today}.prep`); if (d?.log?.mood) done.push(`${today}.review`);
     const items = rings(s, w.days.filter((x) => x.day >= today).slice(0, 45).map((x) => ({ day: x.day, training: x.scheduled, off: x.status === 'paused' })), Date.now(), new Set(done), ar).slice(0, 58), key = JSON.stringify([items, done]); if (key === last.current) return;
     const t = setTimeout(() => { last.current = key; void phone<{ scheduled: number }>('remindersSet', { items, done, snooze: L('ذكّرني بعد ربع ساعة', 'Remind me in 15 min') }).then((r) => { if (r.scheduled < items.length) last.current = ''; dispatchEvent(new Event('r120-rings')); }).catch(() => { last.current = ''; }); }, 800); return () => clearTimeout(t);
   }, [w, s, today, hour, ar, L, again]);
@@ -48,6 +48,25 @@ export function AppleHealth() {
     <Note>{L('المزامنة بتصير لما تفتح التطبيق. تغيّر النبض ما بيبعته تطبيق جوجل لصحة أبل.', 'Syncing happens when you open the app. Google does not send HRV to Apple Health.')}</Note></Sec>;
 }
 
+/** The daily selfie reminder where the selfie is taken: on or off, its time, and the permission if the phone has not been asked yet. */
+export function SelfieReminder() {
+  const { s, L } = useApp(), [ask, setAsk] = useState<RemindState['permission']>('granted'), r = s.reminders.photo!, load = useCallback(() => { if (NATIVE) void phone<RemindState>('remindersState').then((x) => setAsk(x.permission)).catch(() => {}); }, []);
+  useEffect(() => { load(); document.addEventListener('visibilitychange', load); return () => document.removeEventListener('visibilitychange', load); }, [load]);
+  const set = (p: Partial<typeof r>) => saveSettings({ reminders: { ...s.reminders, photo: { ...r, ...p } } }), allow = async () => { if (!NATIVE) return; setAsk((await phone<RemindState>('remindersAsk')).permission); dispatchEvent(new Event('r120-allowed')); };
+  return <div className="mb-8 border-y border-line"><div className="flex items-center gap-3"><div className="flex-1"><Check checked={r.on} onChange={async (on) => { await set({ on }); if (on && ask === 'ask') await allow(); }}>{L('ذكّرني بالسلفي كل يوم', 'Remind me every day')}</Check></div><input type="time" aria-label={L('ساعة تذكير السلفي', 'Selfie reminder time')} className="w-32!" value={r.time} onChange={(e) => e.target.value && set({ time: e.target.value })} /></div>
+    {r.on && ask === 'ask' && <Btn kind="acid" className="mb-3 w-full" onClick={allow}>{L('اسمح بالتنبيهات حتى يرن', 'Allow notifications so it rings')}</Btn>}{r.on && ask === 'denied' && <><Note tone="warn">{L('التنبيهات مقفولة من إعدادات الآيفون، فما رح يرن.', 'Notifications are off in iPhone Settings, so it will not ring.')}</Note><Btn className="mb-3" onClick={() => void phone('openSettings')}>{L('افتح الإعدادات', 'Open Settings')}</Btn></>}</div>;
+}
+/** Which photos get a copy in the iPhone's Photos app, and a way to add the ones taken before. */
+export function PhotoCopies() {
+  const { s, L, toast } = useApp(), [busy, setBusy] = useState(false), [done, setDone] = useState(0), [copied, setCopied] = useState(0);
+  useEffect(() => { const f = () => setCopied((n) => n + 1); addEventListener('r120-lib', f); return () => removeEventListener('r120-lib', f); }, []);
+  // one photo in memory at a time: only what is needed to find it again is kept
+  const left = useLiveQuery(async () => { const l: { id: string; day: string }[] = []; if (s.toPhotos !== 'none') await (s.toPhotos === 'face' ? db.photos.where({ pose: 'face' }) : db.photos.toCollection()).each((p) => { if (!inLibrary(p)) l.push({ id: p.id, day: p.day }); }); return l.sort((a, b) => a.day.localeCompare(b.day)); }, [s.toPhotos, copied]) ?? [];
+  const run = async () => { setBusy(true); setDone(0); let n = 0; try { for (const { id } of [...left]) { const p = await db.photos.get(id); if (p) await toLibrary(p, s.tz); setDone(++n); } toast(L(`انحفظت ${n} صورة بألبوم الآيفون.`, `${n} saved to Photos.`)); } catch (e) { toast(libraryError(e, L)); } setBusy(false); };
+  return <Sec title={L('ألبوم صور الآيفون', 'iPhone Photos')}><Seg label={L('احفظ نسخة بالألبوم من', 'Also save to Photos')} value={s.toPhotos} onChange={(toPhotos) => saveSettings({ toPhotos })} options={[['face', L('السلفي', 'Selfies')], ['all', L('كل الصور', 'All photos')], ['none', L('ولا شي', 'None')]]} />
+    {left.length > 0 && <Btn disabled={busy} onClick={run}>{busy ? L(`عم نضيف: ${done}`, `Adding: ${done}`) : L(`ضيف صورك السابقة للألبوم: ${left.length}`, `Add earlier photos: ${left.length}`)}</Btn>}
+    <Note>{L('النسخة اللي بالألبوم بتصير متل أي صورة على جوالك: إذا صور آي كلاود شغّالة عندك، بتنرفع معها. وإذا حذفتها من هون، ما بتنحذف من الألبوم.', 'A copy in Photos is like any other picture: if iCloud Photos is on, it is uploaded too. Deleting it here does not delete it there.')}</Note></Sec>;
+}
 export function PhoneReminders() {
   const { s, L, ar, toast } = useApp(), [st, setSt] = useState<RemindState | null>(null), load = useCallback(() => void phone<RemindState>('remindersState').then(setSt).catch(() => {}), []);
   useEffect(() => { load(); addEventListener('r120-rings', load); document.addEventListener('visibilitychange', load); return () => { removeEventListener('r120-rings', load); document.removeEventListener('visibilitychange', load); }; }, [load]);

@@ -1,6 +1,6 @@
 import { addDays, at, type Day } from './dates';
 import type { Settings } from './types';
-export const REMINDERS = [{ key: 'photo', ar: 'الوزن وصورة اليوم', en: 'Weigh-in and photo' }, { key: 'prep', ar: 'جهّز حالك للتمرين', en: 'Get ready' }, { key: 'workout', ar: 'تمرين اليوم', en: 'Workout' }, { key: 'review', ar: 'مراجعة المسا', en: 'Evening review' }, { key: 'bed', ar: 'وقت النوم', en: 'Bedtime' }] as const;
+export const REMINDERS = [{ key: 'photo', ar: 'سلفي اليوم والوزن', en: 'Daily selfie and weigh-in' }, { key: 'prep', ar: 'جهّز حالك للتمرين', en: 'Get ready' }, { key: 'workout', ar: 'تمرين اليوم', en: 'Workout' }, { key: 'review', ar: 'مراجعة المسا', en: 'Evening review' }, { key: 'bed', ar: 'وقت النوم', en: 'Bedtime' }] as const;
 export const inQuiet = (t: string, q: { from: string; to: string }) => (q.from === q.to ? false : q.from < q.to ? t >= q.from && t < q.to : t >= q.from || t < q.to);
 export interface Due { key: string; day: Day; at: number; late: boolean }
 /** Reminders whose time has come today, minus finished, snoozed and quiet ones. One entry per kind and day, however often this runs. */
@@ -8,7 +8,7 @@ export function due(s: Settings, day: Day, now: number, o: { done: ReadonlySet<s
   if (inQuiet(o.clock, s.quiet)) return [];
   return REMINDERS.flatMap(({ key }) => { const r = s.reminders[key]; if (!r?.on || o.done.has(key) || o.fired.has(`${day}:${key}`) || (!o.training && (key === 'workout' || key === 'prep'))) return []; const t = Math.max(at(day, r.time, s.tz), o.snoozed[`${day}:${key}`] ?? 0); return now >= t ? [{ key, day, at: t, late: now - t > 36e5 }] : []; }).sort((a, b) => a.at - b.at);
 }
-export const ROUTE: Record<string, (d: Day) => string> = { photo: () => '/transformation/', prep: () => '/workout/', workout: () => '/workout/', review: (d) => '/plan/?day=' + d, bed: () => '/sleep/' };
+export const ROUTE: Record<string, (d: Day) => string> = { photo: () => '/transformation/?cam=face', prep: () => '/workout/', workout: () => '/workout/', review: (d) => '/plan/?day=' + d, bed: () => '/sleep/' };
 export interface Ring { key: string; day: Day; title: string; at: number; route: string }
 /** Notifications for the iPhone app, for the days ahead. One that falls in quiet hours waits until they end; a bedtime one there is dropped, since it would only ring in the morning. */
 export function rings(s: Settings, days: { day: Day; training: boolean; off: boolean }[], now: number, done: ReadonlySet<string>, ar = true): Ring[] {

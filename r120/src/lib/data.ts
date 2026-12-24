@@ -12,13 +12,13 @@ export const useMeasures = (metric?: string) => useLiveQuery(async () => resolve
 /** Photo list without the pixels, for calendars and counts. */
 export const usePhotoDays = () => useLiveQuery(async () => (await db.photos.orderBy('[day+pose]').keys()) as unknown as [Day, Photo['pose']][], []);
 export interface DayView { day: Day; n: number; status: DayStatus; scheduled: boolean; log?: DayLog }
-export interface World { days: DayView[]; byDay: Map<Day, DayView>; streak: number; done: number; past: number; logs: DayLog[]; sessions: Session[]; photoDays: Set<Day>; moved: Set<Day>; habits: Habit[]; habitLogs: HabitLog[]; sleeps: Sleep[] }
+export interface World { days: DayView[]; byDay: Map<Day, DayView>; streak: number; done: number; past: number; logs: DayLog[]; sessions: Session[]; photoDays: Set<Day>; selfieDays: Set<Day>; moved: Set<Day>; habits: Habit[]; habitLogs: HabitLog[]; sleeps: Sleep[] }
 export function buildWorld(s: Settings, today: Day, r: { logs: DayLog[]; sessions: Session[]; photos: [Day, string][]; habits: Habit[]; habitLogs: HabitLog[]; sleeps: Sleep[] }): World {
   const log = new Map(r.logs.map((l) => [l.day, l])), ses = new Map<Day, Session[]>(); for (const x of r.sessions) ses.set(x.day, [...(ses.get(x.day) ?? []), x]);
   const photoDays = new Set(r.photos.map((p) => p[0])), touched = new Set([...photoDays, ...r.habitLogs.filter((h) => h.value > 0).map((h) => h.day)]), moved = new Set(r.logs.flatMap((l) => (l.movedTo ? [l.movedTo] : [])));
   const days = challengeDates(s.challenge, today).map((day, i): DayView => { const l = log.get(day); return { day, n: i + 1, status: statusOf({ day, today, settings: s, log: l, sessions: ses.get(day) ?? [], touched: touched.has(day), moved }), scheduled: isTrainingDay(s, day, l, moved), log: l }; });
   const past = days.filter((d) => d.day <= today);
-  return { days, byDay: new Map(days.map((d) => [d.day, d])), streak: streak(past.map((d) => d.status)), done: past.filter((d) => ['complete', 'partial', 'rest'].includes(d.status)).length, past: past.length, logs: r.logs, sessions: r.sessions, photoDays, moved, habits: r.habits, habitLogs: r.habitLogs, sleeps: r.sleeps };
+  return { days, byDay: new Map(days.map((d) => [d.day, d])), streak: streak(past.map((d) => d.status)), done: past.filter((d) => ['complete', 'partial', 'rest'].includes(d.status)).length, past: past.length, logs: r.logs, sessions: r.sessions, photoDays, selfieDays: new Set(r.photos.filter((p) => p[1] === 'face').map((p) => p[0])), moved, habits: r.habits, habitLogs: r.habitLogs, sleeps: r.sleeps };
 }
 export function useWorld(s: Settings, today: Day) {
   const r = useLiveQuery(async () => ({ logs: await db.days.toArray(), sessions: await db.sessions.toArray(), photos: (await db.photos.orderBy('[day+pose]').keys()) as unknown as [Day, string][], habits: (await db.habits.toArray()).filter((h) => !h.archived).sort((a, b) => a.order - b.order), habitLogs: await db.habitLogs.toArray(), sleeps: await db.sleeps.toArray() }), []);

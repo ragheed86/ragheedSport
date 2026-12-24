@@ -5,7 +5,7 @@ import type { Row } from './imports';
 import { ingest } from './ingest';
 import { ex } from './library';
 import { convert, metric } from './metrics';
-import type { Measure, Session, Settings, SleepSeg } from './types';
+import type { Measure, Photo, Session, Settings, SleepSeg } from './types';
 
 export const NATIVE = process.env.NEXT_PUBLIC_NATIVE === '1';
 /** Source name for Apple's own daily totals. Sleep keeps the name of the band or app that recorded it. */
@@ -63,6 +63,16 @@ export async function writeHealth(s: Settings): Promise<number> {
 const base64 = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).replace(/^[^,]*,/, '')); r.onerror = () => no(r.error); r.readAsDataURL(b); });
 export async function sendFile(blob: Blob, name: string) { const step = 768 * 1024; for (let i = 0; i === 0 || i < blob.size; i += step) await phone('fileWrite', { name, first: i === 0, data: await base64(blob.slice(i, i + step)) }); }
 export async function share(blob: Blob, name: string) { await sendFile(blob, name); return (await phone<{ done: boolean }>('fileShare', { name })).done; }
+// ---- The iPhone's Photos app ----
+const LIB = 'r120-lib', libKey = (p: Photo) => `${p.id}:${p.media.buf.byteLength}`, library = (): string[] => { try { return JSON.parse(localStorage.getItem(LIB) ?? '[]') as string[]; } catch { return []; } };
+export const inLibrary = (p: Photo) => library().includes(libKey(p));
+export const markLibrary = (p: Photo) => { if (inLibrary(p)) return; localStorage.setItem(LIB, JSON.stringify([...library(), libKey(p)])); dispatchEvent(new Event('r120-lib')); };
+/** Adds a copy with the date it was taken, so it sits on the right day in Photos. The app may only add: it cannot see the library. */
+export async function toLibrary(p: Photo, tz: string) {
+  const name = `r120-${p.day}-${p.pose}.jpg`; await sendFile(new Blob([p.media.buf], { type: p.media.type }), name);
+  await phone('photoSave', { name, at: dayIn(p.updatedAt, tz) === p.day ? p.updatedAt : at(p.day, '08:00', tz) }); markLibrary(p);
+}
+export const libraryError = (e: unknown, L: (ar: string, en: string) => string) => ((e as { code?: string })?.code === 'denied' ? L('ألبوم الصور مقفول لهالتطبيق. افتحه من إعدادات الآيفون، والصورة محفوظة هون.', 'Photos access is off for this app. Turn it on in iPhone Settings; the photo is safe here.') : L('ما انحفظت بألبوم الآيفون، بس محفوظة هون.', 'Not added to Photos, but it is safe here.'));
 export const unlock = async (reason: string) => (await phone<{ ok: boolean }>('authenticate', { reason })).ok;
 export async function transcribe(blob: Blob, lang: string) { const name = `note-${Date.now()}.${blob.type.includes('mp4') ? 'm4a' : 'webm'}`; await sendFile(blob, name); return (await phone<{ text: string }>('transcribe', { name, lang })).text; }
 /** Keeps the screen on; the result is released the same way on the web and in the app. */

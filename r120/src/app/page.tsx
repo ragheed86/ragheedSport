@@ -17,7 +17,7 @@ export default function Today() {
   const weight = pts(m, 'weight'), last = weight.at(-1), avg = trailing(weight, today), night = w.sleeps.find((x) => x.day === today && !x.nap), steps = pts(m, 'steps').find((x) => x.day === today), sc = disciplineFor(s, w, addDays(today, -6), today), doneA = new Set(w.days.filter((d) => d.log?.assessment).map((d) => d.n)), na = n ? nextAssessment(c, n, doneA) : null;
   const habit = w.habits.find((h) => { const x = habitState(h, w.habitLogs, today); return x.applies && !x.done && h.cadence !== 'weekly'; }) ?? null;
   const pri: { t: string; done: boolean; href?: string; act?: () => void }[] = [
-    { t: L('صورة اليوم', "Today's photo"), done: w.photoDays.has(today), href: '/transformation/' },
+    { t: L('سلفي اليوم', "Today's selfie"), done: w.selfieDays.has(today), href: '/transformation/?cam=face' },
     plan ? { t: ar ? plan.nameAr : plan.nameEn, done: cur?.status === 'complete', href: `/play/?t=${plan.id}` } : { t: L('راحة مخططة، وبتنحسبلك', 'Planned rest, and it counts'), done: true },
     habit ? { t: ar ? habit.nameAr : habit.nameEn, done: false, act: () => void setHabit(habit.id, today, habit.goal) } : weight.some((x) => x.day === today) ? { t: L('سجّل نومك', 'Log your sleep'), done: !!night, href: '/sleep/' } : { t: L('سجّل وزنك', 'Log your weight'), done: false, href: '/body/' }];
   const mins = night && `${Math.floor(night.asleep / 60)}:${String(night.asleep % 60).padStart(2, '0')}`;

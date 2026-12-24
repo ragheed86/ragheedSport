@@ -48,7 +48,7 @@ export function defaults(today: Day): T.Settings {
     level: { kettlebell: 0, rope: 0, bar: 0 }, bells: [], equipment: [], trainDays: [0, 1, 2, 3, 4], trainTime: '09:00', stepsGoal: 10000, sleepGoal: 7.5, bedtime: '23:00', waterGoal: 2000, proteinGoal: null,
     restrictions: [], restrictionNote: '', quiet: { from: '22:30', to: '07:30' },
     reminders: { photo: { on: true, time: '08:00' }, prep: { on: true, time: '08:30' }, workout: { on: true, time: '09:00' }, review: { on: false, time: '20:30' }, bed: { on: false, time: '22:15' } },
-    lock: false, hidePhotos: false, consent: {}, minimumDay: ['photo', 'move'], score: { training: 25, sleep: 25, habits: 25, photos: 25 }, comebackAfter: 3, forecast: { days: 14, obs: 7 }, googleId: '',
+    lock: false, hidePhotos: false, toPhotos: 'face', consent: {}, minimumDay: ['photo', 'move'], score: { training: 25, sleep: 25, habits: 25, photos: 25 }, comebackAfter: 3, forecast: { days: 14, obs: 7 }, googleId: '',
     challenge: { start: today, total: 120, pauses: [], history: [], phases: PHASES, assessments: ASSESSMENTS }, migratedV1: null, lastBackup: null, favorites: [], readiness: false,
   };
 }

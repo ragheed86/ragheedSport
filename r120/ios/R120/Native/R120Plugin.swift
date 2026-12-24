@@ -1,5 +1,6 @@
 import Capacitor
 import LocalAuthentication
+import Photos
 import Speech
 import UIKit
 
@@ -11,7 +12,7 @@ final class R120Plugin: CAPPlugin, CAPBridgedPlugin {
     let pluginMethods: [CAPPluginMethod] = [
         "healthState", "healthAuthorize", "healthRead", "healthWrite",
         "remindersState", "remindersAsk", "remindersSet", "remindersTest", "launchRoute",
-        "authenticate", "keepAwake", "fileWrite", "fileShare", "transcribe", "printPage", "openSettings"
+        "authenticate", "keepAwake", "fileWrite", "fileShare", "photoSave", "transcribe", "printPage", "openSettings"
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     private let health = Health()
@@ -128,6 +129,26 @@ final class R120Plugin: CAPPlugin, CAPBridgedPlugin {
                 if let error { call.reject(error.localizedDescription, "share") } else { call.resolve(["done": completed]) }
             }
             self.present(sheet, call)
+        }
+    }
+
+    /// Adds a copy of a photo to the Photos app. The permission only allows adding; the app never sees the library.
+    @objc func photoSave(_ call: CAPPluginCall) {
+        guard let url = Files.url(call.getString("name")), FileManager.default.fileExists(atPath: url.path) else { return call.reject("no file", "input") }
+        let taken = call.date("at")
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                try? FileManager.default.removeItem(at: url)
+                return call.reject("not allowed", "denied")
+            }
+            PHPhotoLibrary.shared().performChanges {
+                let request = PHAssetCreationRequest.forAsset()
+                request.creationDate = taken
+                request.addResource(with: .photo, fileURL: url, options: nil)
+            } completionHandler: { ok, error in
+                try? FileManager.default.removeItem(at: url)
+                if ok { call.resolve() } else { call.reject(error?.localizedDescription ?? "photos", "failed") }
+            }
         }
     }
 

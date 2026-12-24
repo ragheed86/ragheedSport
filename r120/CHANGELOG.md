@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.0, 2026-12-24
+
+The camera coach shows a see-through body in the starting pose and waits until you stand in it before it counts down. Selfies get a copy in the iPhone's Photos app (a setting covers all photos or none, and earlier ones can be added). The daily reminder is now named after the selfie, opens its camera, and can be set on the Transformation page. The first photo gets an outline to stand in; after that the latest earlier photo is the guide, with its date shown.
+
 ## 2.1.0, 2026-12-24
 
 The iPhone app: an Xcode project around the same screens, with live Apple Health, reminders that ring while closed, Face ID lock, on-phone transcription, and the share sheet. A corrected night from Health now replaces the old one.
