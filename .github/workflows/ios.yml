@@ -40,13 +40,20 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: project }
       - run: tar -xzf ios.tgz && xcrun simctl list devices available | grep -m3 iPhone
-      - name: Walk through the app
+      - name: Start a simulator
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][0])")
-          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" >/dev/null
-          set -o pipefail; xcodebuild test -project ios/R120.xcodeproj -scheme R120 -destination "id=$ID" -resultBundlePath result.xcresult 2>&1 | grep -vE "^\s*(cd|export|builtin|/Applications)" | tail -150
+          echo "ID=$ID" >> "$GITHUB_ENV"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" | tail -3
+      - name: Build for the simulator
+        timeout-minutes: 10
+        run: xcodebuild build-for-testing -quiet -project ios/R120.xcodeproj -scheme R120 -destination "id=$ID" -derivedDataPath dd
+      - name: Walk through the app
+        timeout-minutes: 12
+        run: xcodebuild test-without-building -project ios/R120.xcodeproj -scheme R120 -destination "id=$ID" -derivedDataPath dd -resultBundlePath result.xcresult 2>&1 | tee test.log | grep --line-buffered -E "^ +t = |error:|Test |\*\*" | cut -c1-300; exit ${PIPESTATUS[0]}
       - if: always()
-        run: mkdir -p shots && xcrun xcresulttool export attachments --path result.xcresult --output-path shots || true
+        run: xcrun simctl io "$ID" screenshot last.png || true
+      - if: always()
+        run: mkdir -p shots && cp test.log last.png shots/ ; xcrun xcresulttool export attachments --path result.xcresult --output-path shots || true
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: shots, path: shots, retention-days: 14 }
