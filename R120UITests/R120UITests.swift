@@ -16,7 +16,7 @@ final class R120UITests: XCTestCase {
         shot("01-start")
         for _ in 0..<5 { tap("التالي") }
         tap("ابدأ")
-        XCTAssertTrue(app.webViews.links["المزيد"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.webViews.links["بحث وكل الأقسام"].firstMatch.waitForExistence(timeout: 20))
         shot("02-today")
 
         open("ربط الصحة والاستيراد")
@@ -71,7 +71,7 @@ final class R120UITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.webViews.links["المزيد"].firstMatch.waitForExistence(timeout: 30), "the records were gone after a restart")
+        XCTAssertTrue(app.webViews.links["بحث وكل الأقسام"].firstMatch.waitForExistence(timeout: 30), "the records were gone after a restart")
         shot("08-after-restart")
     }
 
@@ -95,7 +95,8 @@ final class R120UITests: XCTestCase {
     private func tap(_ label: String) { reach(app.webViews.buttons[label].firstMatch) }
 
     private func open(_ module: String) {
-        reach(app.webViews.links["المزيد"].firstMatch)
+        reach(app.webViews.links["اليوم"].firstMatch)
+        reach(app.webViews.links["بحث وكل الأقسام"].firstMatch)
         reach(app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH %@", module)).firstMatch)
     }
 
