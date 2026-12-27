@@ -62,7 +62,9 @@ final class R120Plugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func remindersSet(_ call: CAPPluginCall) {
         let items = (call.getArray("items") ?? []).compactMap { Reminders.Item($0) }
+        StepWatch.shared.follow(goal: call.getInt("steps") ?? 0, zone: call.getString("tz") ?? "")
         Reminders.shared.set(items, done: call.getArray("done", String.self) ?? [], snooze: call.getString("snooze") ?? "Snooze") { count in
+            StepWatch.shared.check()
             call.resolve(["scheduled": count])
         }
     }

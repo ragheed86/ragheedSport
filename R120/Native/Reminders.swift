@@ -84,6 +84,13 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// Cancels one reminder whose reason is gone, for example the steps one once the goal is reached.
+    func drop(_ key: String, day: String) {
+        let ids = ["r120.\(day).\(key)", "snooze.r120.\(day).\(key)"]
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+
     func test(_ title: String, after seconds: TimeInterval, _ done: @escaping (Error?) -> Void) {
         let content = UNMutableNotificationContent()
         content.title = title
