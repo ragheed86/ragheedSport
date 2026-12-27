@@ -1,5 +1,6 @@
+import os; HERE=os.path.dirname(os.path.abspath(__file__))
 import bpy, numpy as np, math
-exec(open('/tmp/art/body.py').read())
+exec(open(HERE+'/body.py').read())
 def reset(samples=48,res=(800,800)):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.samples=samples; sc.cycles.use_denoising=True; sc.cycles.device='CPU'; sc.cycles.max_bounces=5
     sc.render.resolution_x,sc.render.resolution_y=res; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - High Contrast'; sc.render.image_settings.file_format='PNG'

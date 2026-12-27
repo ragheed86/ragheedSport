@@ -7,7 +7,7 @@ import { MotionConfig } from 'motion/react';
 import { db, getSettings, saveSettings, todayOf } from '@/lib/db';
 import { fmtTime } from '@/lib/dates';
 import { NATIVE, unlock as faceId } from '@/lib/native';
-import { REMINDERS, ROUTE, due } from '@/lib/remind';
+import { REMINDERS, ROUTE, due, lineFor } from '@/lib/remind';
 import { NativeHost } from './native';
 import { useWorld } from '@/lib/data';
 import { DAILY } from '@/lib/daily';
@@ -67,5 +67,5 @@ function Reminders() {
   if (!w) return null; const d = w.byDay.get(today), done = new Set<string>(); if (w.selfieDays.has(today)) done.add('photo'); if (d?.status === 'complete') { done.add('workout'); done.add('prep'); } if (d?.log?.mood) done.add('review');
   const x = due(s, today, now, { done, fired: new Set(st.fired), snoozed: st.snoozed, training: !!d?.scheduled || (s.dailyKb && !!d && d.status !== 'paused'), clock: fmtTime(now, s.tz) }).at(-1); if (!x) return null;
   const r = REMINDERS.find((q) => q.key === x.key)!, k = `${x.day}:${x.key}`, href = ROUTE[r.key]!(today);
-  return <aside aria-label={L('تذكير', 'Reminder')} className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-fg px-4 text-bg"><Link href={href} onClick={() => save({ ...st, fired: [...st.fired, k] })} className="flex min-h-14 flex-1 items-center font-bold">{ar ? r.ar : r.en}</Link><button type="button" className="min-h-14 px-3 underline" onClick={() => save({ ...st, snoozed: { ...st.snoozed, [k]: Date.now() + 15 * 6e4 } })}>{L('بعد ربع ساعة', 'In 15 min')}</button><button type="button" className="min-h-14 px-3 underline" onClick={() => save({ ...st, fired: [...st.fired, k] })}>{L('تم', 'Done')}</button></aside>;
+  return <aside aria-label={L('تذكير', 'Reminder')} className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-fg px-4 text-bg"><Link href={href} onClick={() => save({ ...st, fired: [...st.fired, k] })} className="flex min-h-14 flex-1 flex-col justify-center py-2 leading-snug"><b>{ar ? r.ar : r.en}</b><span className="text-[15px]">{lineFor(r.key, x.day, ar)}</span></Link><button type="button" className="min-h-14 px-3 underline" onClick={() => save({ ...st, snoozed: { ...st.snoozed, [k]: Date.now() + 15 * 6e4 } })}>{L('بعد ربع ساعة', 'In 15 min')}</button><button type="button" className="min-h-14 px-3 underline" onClick={() => save({ ...st, fired: [...st.fired, k] })}>{L('تم', 'Done')}</button></aside>;
 }

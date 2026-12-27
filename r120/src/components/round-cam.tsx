@@ -47,6 +47,6 @@ export function RoundCam({ drill, watch, set, facing, voice, onReady, onPlaced, 
     return () => { on = false; cancelAnimationFrame(raf); stream?.getTracks().forEach((t) => t.stop()); void lock?.release().catch(() => {}); };
   }, [facing]); // eslint-disable-line
   const m = facing === 'user';
-  return <div className="absolute inset-0 bg-black"><video ref={video} playsInline muted className={cx('absolute inset-0 size-full', tall ? 'object-cover' : 'object-contain', m && '-scale-x-100', watch === 'rest' && 'opacity-40')} /><canvas ref={cv} className={cx('absolute inset-0 size-full', tall ? 'object-cover' : 'object-contain', m && '-scale-x-100')} />
+  return <div className="absolute inset-x-0 top-0 bottom-[calc(env(safe-area-inset-bottom)+104px)] bg-black"><video ref={video} playsInline muted className={cx('absolute inset-0 size-full', tall ? 'object-cover' : 'object-contain', m && '-scale-x-100', watch === 'rest' && 'opacity-40')} /><canvas ref={cv} className={cx('absolute inset-0 size-full', tall ? 'object-cover' : 'object-contain', m && '-scale-x-100')} />
     {load !== null && <div className="absolute inset-0 grid place-items-center bg-black/85 p-8 text-center"><div className="w-full max-w-sm"><p className="mb-3 text-xl font-bold">{L('عم نجهّز المدرب', 'Preparing the coach')}</p><div className="h-2 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-hot" style={{ width: `${load * 100}%` }} /></div></div></div>}</div>;
 }

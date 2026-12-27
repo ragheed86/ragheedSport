@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { at, addDays } from '@/lib/dates';
 import { db, defaults, stamp } from '@/lib/db';
 import { APPLE, healthLog, pendingWrites, sendFile, syncHealth, toRows } from '@/lib/native';
-import { rings } from '@/lib/remind';
+import { lineFor, REMINDERS, rings } from '@/lib/remind';
 const TZ = 'Asia/Riyadh', DAY = '2026-01-10', S = (o = {}) => ({ ...defaults('2026-01-01'), ...o });
 const min = (n: number) => at(DAY, '00:00', TZ) + n * 6e4;
 let calls: { m: string; o: Record<string, unknown> }[] = [], sleep: object[] = [], fail = false;
@@ -33,5 +33,6 @@ describe('writing to Apple Health', () => {
 describe('ringing reminders', () => {
   const days = [0, 1, 2].map((n) => ({ day: addDays(DAY, n), training: n === 1, off: n === 2 })), s = S({ reminders: { photo: { on: true, time: '07:00' }, workout: { on: true, time: '09:00' }, prep: { on: false, time: '08:30' }, review: { on: true, time: '20:30' }, bed: { on: true, time: '23:00' } } });
   it('skips past, finished, rest-day and paused ones, moves quiet ones to the end of quiet hours', () => { const r = rings(s, days, Date.now(), new Set([`${DAY}.review`])); expect(r.map((x) => [x.key, x.day, x.at])).toEqual([['photo', '2026-01-11', at('2026-01-11', '07:30', TZ)], ['workout', '2026-01-11', at('2026-01-11', '09:00', TZ)], ['review', '2026-01-11', at('2026-01-11', '20:30', TZ)]]); });
+  it('gives every reminder a line, in both languages, that changes by the day and holds no digits', () => { for (const { key } of REMINDERS) for (const ar of [true, false]) { const l = [0, 1, 2].map((n) => lineFor(key, addDays(DAY, n), ar)); expect(new Set(l).size).toBe(3); for (const x of l) expect(x).not.toMatch(/\d/); } });
 });
 describe('files', () => { it('are handed over in pieces and in order', async () => { await sendFile(new Blob([new Uint8Array(2_000_000)]), 'a.mp4'); const w = calls.filter((x) => x.m === 'fileWrite'); expect(w.map((x) => x.o.first)).toEqual([true, false, false]); expect(w.reduce((n, x) => n + atob(String(x.o.data)).length, 0)).toBe(2_000_000); }); });

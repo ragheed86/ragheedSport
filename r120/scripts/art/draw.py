@@ -1,4 +1,5 @@
-exec(open('/tmp/art/scene.py').read()); exec(open('/tmp/art/moves.py').read())
+import os; HERE=os.path.dirname(os.path.abspath(__file__))
+exec(open(HERE+'/scene.py').read()); exec(open(HERE+'/moves.py').read())
 import json,os
 def lathe(prof,n=40):
     V_=[];F=[]

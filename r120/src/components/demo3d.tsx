@@ -12,8 +12,8 @@ export function Demo3D({ move, className, still, slow }: { move: MoveKey; classN
   useEffect(() => { view.current = { az: START(move), tilt: 0.12 }; st.current?.show(move); st.current?.turn(view.current.az, view.current.tilt); }, [move]);
   useEffect(() => {
     let on = true, raf = 0, last = 0, t = 0; const c = cv.current!, ro = new ResizeObserver(() => { if (c.clientWidth && c.clientHeight) { st.current?.size(c.clientWidth, c.clientHeight); st.current?.at(t); } });
-    void import('@/lib/athlete').then(({ stage }) => {
-      if (!on) return; const s = stage(c, document.documentElement.dataset.theme !== 'light'); st.current = s; s.show(now.current.move); s.turn(view.current.az, view.current.tilt); s.size(c.clientWidth || 200, c.clientHeight || 260); ro.observe(c);
+    void import('@/lib/athlete').then(async ({ stage }) => {
+      const s = await stage(c, true); if (!on) { s.end(); return; } st.current = s; s.show(now.current.move); s.turn(view.current.az, view.current.tilt); s.size(c.clientWidth || 200, c.clientHeight || 260); ro.observe(c);
       // thirty pictures a second is smooth enough here and leaves the phone's power to the coach
       const tick = (n: number) => { if (!on) return; raf = requestAnimationFrame(tick); if (n - last < 31 || document.hidden) return; const dt = Math.min(100, n - last); last = n; if (!now.current.still) t = (t + dt / (MOVES[now.current.move].ms * (now.current.slow ? 2 : 1))) % 1; s.at(t); }; raf = requestAnimationFrame(tick);
     }).catch(() => { if (on) setBad(true); });

@@ -1,5 +1,5 @@
-import numpy as np, sys
-exec(open('/tmp/art/human.py').read())
+import numpy as np, sys, os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'human.py')).read())
 I=idx; UPP,LOW=head[I['upperarm_l']],head[I['lowerarm_l']]
 def along(p,a,b): d=b-a; return (p-a)@d/(d@d)
 def normals(V,F):

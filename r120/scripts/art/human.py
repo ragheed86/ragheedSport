@@ -1,6 +1,7 @@
 """A CC0 MakeHuman body, dressed, skinned in numpy. y up, z forward, x = the person's left. Metres."""
-import json, gzip, numpy as np
-D='/tmp/mh/b/mpfb2-master/src/mpfb/data/'
+import json, gzip, os, numpy as np
+# MPFB's data folder (CC0 assets): https://github.com/makehumancommunity/mpfb2, src/mpfb/data
+D=os.environ.get('MPFB','mpfb2/src/mpfb/data/')
 def load():
     V=[];G={};cur=None
     for l in open(D+'3dobjs/base.obj'):

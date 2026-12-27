@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.0, 2026-12-28
+
+The daily kettlebell figure is now a dressed, realistic body with the same movements. The nine achievements are a set of plates with a measuring scale that fills. Reminders carry a short line that changes every day. Skill steps show the movement. English and light screens tidied.
+
 ## 3.0.0, 2026-12-27
 
 A new look for the whole app. Five tabs (Today, Workout, Camera, Transformation, My health), search, and a strip that brings an open workout back from any screen. Own condensed digits, line icons, and black and white pictures of all 80 movements, drawn for the app from a CC0 body. The player, the daily kettlebell, the camera coach, the photo comparison with its filmstrip, and the photo camera are rebuilt; the camera coach can now be paused.

@@ -1,4 +1,5 @@
-exec(open('/tmp/art/draw.py').read())
+import os; HERE=os.path.dirname(os.path.abspath(__file__))
+exec(open(HERE+'/draw.py').read())
 sc=reset(160,(1100,1300)); MV=lambda v:v
 def big(V_,F,sub=3):
     o=obj('h',V_,F,mat('cast',.06,.36,.3,bump=.0),sub)
@@ -10,4 +11,4 @@ big(*bn,3); big(h,g,3)
 # raised badge
 
 light('AREA',(-.7,.75,.5),1.1,34,(0,-.12,0)); light('AREA',(.75,.6,-.35),.8,40,(0,-.08,0)); light('AREA',(-.9,-.1,-.3),.7,16,(0,-.12,0)); light('AREA',(.15,.25,1.3),1.1,5,(0,-.15,0))
-camera((-.34,.13,1.05),(0,-.118,0),118); sc.render.film_transparent=True; render('/tmp/art/hero.png')
+camera((-.34,.13,1.05),(0,-.118,0),118); sc.render.film_transparent=True; render(HERE+'/hero.png')

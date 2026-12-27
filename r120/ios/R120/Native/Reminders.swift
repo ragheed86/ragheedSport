@@ -6,13 +6,14 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Reminders()
 
     struct Item {
-        let key: String, day: String, title: String, at: Date, route: String
+        let key: String, day: String, title: String, body: String, at: Date, route: String
         var id: String { "r120.\(day).\(key)" }
 
         init?(_ value: Any) {
             guard let v = value as? [String: Any], let key = v["key"] as? String, let day = v["day"] as? String, let title = v["title"] as? String,
                   let at = (v["at"] as? NSNumber)?.doubleValue, let route = v["route"] as? String else { return nil }
             (self.key, self.day, self.title, self.at, self.route) = (key, day, title, Date(timeIntervalSince1970: at / 1000), route)
+            body = v["body"] as? String ?? ""
         }
     }
 
@@ -63,6 +64,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             for item in next {
                 let content = UNMutableNotificationContent()
                 content.title = item.title
+                content.body = item.body
                 content.sound = .default
                 content.categoryIdentifier = Self.category
                 content.threadIdentifier = item.key
