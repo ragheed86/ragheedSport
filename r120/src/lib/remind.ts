@@ -8,7 +8,7 @@ export function due(s: Settings, day: Day, now: number, o: { done: ReadonlySet<s
   if (inQuiet(o.clock, s.quiet)) return [];
   return REMINDERS.flatMap(({ key }) => { const r = s.reminders[key]; if (!r?.on || o.done.has(key) || o.fired.has(`${day}:${key}`) || (!o.training && (key === 'workout' || key === 'prep'))) return []; const t = Math.max(at(day, r.time, s.tz), o.snoozed[`${day}:${key}`] ?? 0); return now >= t ? [{ key, day, at: t, late: now - t > 36e5 }] : []; }).sort((a, b) => a.at - b.at);
 }
-export const ROUTE: Record<string, (d: Day) => string> = { photo: () => '/transformation/?cam=face', prep: () => '/workout/', workout: () => '/workout/', review: (d) => '/plan/?day=' + d, bed: () => '/sleep/' };
+export const ROUTE: Record<string, (d: Day) => string> = { photo: () => '/transformation/?cam=face', prep: () => '/workout/', workout: () => '/', review: (d) => '/plan/?day=' + d, bed: () => '/sleep/' };
 export interface Ring { key: string; day: Day; title: string; at: number; route: string }
 /** Notifications for the iPhone app, for the days ahead. One that falls in quiet hours waits until they end; a bedtime one there is dropped, since it would only ring in the morning. */
 export function rings(s: Settings, days: { day: Day; training: boolean; off: boolean }[], now: number, done: ReadonlySet<string>, ar = true): Ring[] {
@@ -23,7 +23,7 @@ const fold = (l: string) => { const out: string[] = []; let cur = '', n = 0; for
 /** Calendar file for the phone's own calendar. Stable UIDs, so importing again replaces the events. */
 export function ics(s: Settings, today: Day, last: Day, url: string, ar = true): string {
   const z = (t: number) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, ''), days = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//R120//AR', 'CALSCALE:GREGORIAN'];
-  for (const r of REMINDERS) { const c = s.reminders[r.key]; if (!c?.on) continue; const train = r.key === 'workout' || r.key === 'prep'; let first = today; if (train) { if (!s.trainDays.length) continue; while (!s.trainDays.includes(new Date(first + 'T00:00:00Z').getUTCDay())) first = addDays(first, 1); }
+  for (const r of REMINDERS) { const c = s.reminders[r.key]; if (!c?.on) continue; const train = !s.dailyKb && (r.key === 'workout' || r.key === 'prep'); let first = today; if (train) { if (!s.trainDays.length) continue; while (!s.trainDays.includes(new Date(first + 'T00:00:00Z').getUTCDay())) first = addDays(first, 1); }
     // Asia/Riyadh has no clock changes, so UTC repeats stay right; BYDAY is only used when the UTC day is the same as the local one
     const t = at(first, c.time, s.tz), same = new Date(t).toISOString().slice(0, 10) === first;
     const shift = same ? 0 : new Date(t).toISOString().slice(0, 10) < first ? 6 : 1, by = train ? `;BYDAY=${s.trainDays.map((d) => days[(d + shift) % 7]).join(',')}` : '';

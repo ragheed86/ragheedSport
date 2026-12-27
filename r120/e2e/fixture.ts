@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 /** Made-up data for tests and screenshots only. It is never bundled with the app. */
-export const ROUTES = ['', 'workout/', 'camera/', 'transformation/', 'more/', 'plan/', 'skills/', 'library/', 'body/', 'sleep/', 'health/', 'analytics/', 'coach/', 'reports/', 'habits/', 'nutrition/', 'experiments/', 'journal/', 'content/', 'documentary/', 'settings/'];
+export const ROUTES = ['', 'workout/', 'rounds/', 'camera/', 'transformation/', 'more/', 'plan/', 'skills/', 'library/', 'body/', 'sleep/', 'health/', 'analytics/', 'coach/', 'reports/', 'habits/', 'nutrition/', 'experiments/', 'journal/', 'content/', 'documentary/', 'settings/'];
 export async function onboard(p: Page) { await p.goto('./'); await p.waitForURL('**/onboarding/'); for (let i = 0; i < 5; i++) await p.getByRole('button', { name: /^(التالي|Next)$/ }).click(); await p.getByRole('button', { name: /^(ابدأ|Start)$/ }).click(); await p.waitForURL((u) => u.pathname === '/ragheedSport/'); }
 export async function seed(p: Page, over: Record<string, unknown> = {}, day = 34) {
   await p.evaluate(async ({ over, day }) => {

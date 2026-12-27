@@ -34,7 +34,7 @@ export function App({ children }: { children: ReactNode }) {
   // Only the stored state decides which side of the first run is shown. Moving from the form itself could arrive before the state did, and bounce back.
   useEffect(() => { if (!s) return; if (!s.onboarded && path !== '/onboarding/') router.replace('/onboarding/' + location.hash); if (s.onboarded && path === '/onboarding/') router.replace('/'); }, [s, path, router]);
   if (!ctx || (!s!.onboarded && path !== '/onboarding/')) return <div className="grid min-h-dvh place-items-center"><span className="num text-[34vw] text-line">120</span></div>;
-  const bare = path === '/onboarding/' || path.startsWith('/play') || path.startsWith('/coach-cam');
+  const bare = path === '/onboarding/' || path.startsWith('/play') || path.startsWith('/rounds') || path.startsWith('/coach-cam');
   return <AppCtx.Provider value={ctx}><MotionConfig reducedMotion={s!.reduceMotion ? 'always' : 'user'}><Lock><div className={bare ? '' : 'lg:ps-60'}>{!bare && <Nav path={path} />}<main className={bare ? '' : 'mx-auto max-w-6xl pb-[calc(env(safe-area-inset-bottom)+104px)] lg:pb-16'}>{children}</main>{!bare && <Reminders />}</div></Lock>{NATIVE && s!.onboarded && <NativeHost />}
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+136px)] z-50 lg:start-auto lg:w-96">{msg && <p className="bg-fg p-4 font-medium text-bg">{msg}</p>}</div></MotionConfig></AppCtx.Provider>;
 }
@@ -66,7 +66,7 @@ function Reminders() {
   useEffect(() => { try { setSt({ fired: [], snoozed: {}, ...JSON.parse(localStorage.getItem('r120-rem') ?? '{}') }); } catch {} }, []);
   const save = (n: typeof st) => { setSt(n); localStorage.setItem('r120-rem', JSON.stringify({ fired: n.fired.slice(-20), snoozed: Object.fromEntries(Object.entries(n.snoozed).slice(-10)) })); };
   if (!w) return null; const d = w.byDay.get(today), done = new Set<string>(); if (w.selfieDays.has(today)) done.add('photo'); if (d?.status === 'complete') { done.add('workout'); done.add('prep'); } if (d?.log?.mood) done.add('review');
-  const x = due(s, today, now, { done, fired: new Set(st.fired), snoozed: st.snoozed, training: !!d?.scheduled, clock: fmtTime(now, s.tz) }).at(-1); if (!x) return null;
+  const x = due(s, today, now, { done, fired: new Set(st.fired), snoozed: st.snoozed, training: !!d?.scheduled || (s.dailyKb && !!d && d.status !== 'paused'), clock: fmtTime(now, s.tz) }).at(-1); if (!x) return null;
   const r = REMINDERS.find((q) => q.key === x.key)!, k = `${x.day}:${x.key}`, href = ROUTE[r.key]!(today);
   return <aside aria-label={L('تذكير', 'Reminder')} className="noprint fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+64px)] z-30 flex items-center gap-1 bg-acid px-4 text-ink lg:inset-x-auto lg:end-6 lg:bottom-6"><Link href={href} onClick={() => save({ ...st, fired: [...st.fired, k] })} className="flex min-h-14 flex-1 items-center font-bold">{ar ? r.ar : r.en}</Link><button type="button" className="min-h-14 px-3 underline" onClick={() => save({ ...st, snoozed: { ...st.snoozed, [k]: Date.now() + 15 * 6e4 } })}>{L('بعد ربع ساعة', 'In 15 min')}</button><button type="button" className="min-h-14 px-3 underline" onClick={() => save({ ...st, fired: [...st.fired, k] })}>{L('تم', 'Done')}</button></aside>;
 }

@@ -24,7 +24,7 @@ export function NativeHost() {
   useEffect(() => { if (!s.consent.healthWrite || !edits) return; const t = setTimeout(() => void writeHealth(s).catch(() => {}), 1500); return () => clearTimeout(t); }, [edits, s]);
   useEffect(() => {
     if (!w) return; const d = w.byDay.get(today), done: string[] = []; if (w.selfieDays.has(today)) done.push(`${today}.photo`); if (d?.status === 'complete') done.push(`${today}.workout`, `${today}.prep`); if (d?.log?.mood) done.push(`${today}.review`);
-    const items = rings(s, w.days.filter((x) => x.day >= today).slice(0, 45).map((x) => ({ day: x.day, training: x.scheduled, off: x.status === 'paused' })), Date.now(), new Set(done), ar).slice(0, 58), key = JSON.stringify([items, done]); if (key === last.current) return;
+    const items = rings(s, w.days.filter((x) => x.day >= today).slice(0, 45).map((x) => ({ day: x.day, training: x.scheduled || s.dailyKb, off: x.status === 'paused' })), Date.now(), new Set(done), ar).slice(0, 58), key = JSON.stringify([items, done]); if (key === last.current) return;
     const t = setTimeout(() => { last.current = key; void phone<{ scheduled: number }>('remindersSet', { items, done, snooze: L('ذكّرني بعد ربع ساعة', 'Remind me in 15 min') }).then((r) => { if (r.scheduled < items.length) last.current = ''; dispatchEvent(new Event('r120-rings')); }).catch(() => { last.current = ''; }); }, 800); return () => clearTimeout(t);
   }, [w, s, today, hour, ar, L, again]);
   return null;

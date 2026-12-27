@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0, 2026-12-27
+
+A kettlebell workout every day, in five rounds of one movement each. A 3D athlete drawn by the app shows the movement in the corner while the camera coach draws lines on the body, corrects, counts, and moves on by itself through sets, rests and rounds. Works without the camera too. The coach learned the sumo deadlift, row, goblet curl, reverse lunge and clean.
+
 ## 2.2.0, 2026-12-24
 
 The camera coach shows a see-through body in the starting pose and waits until you stand in it before it counts down. Selfies get a copy in the iPhone's Photos app (a setting covers all photos or none, and earlier ones can be added). The daily reminder is now named after the selfie, opens its camera, and can be set on the Transformation page. The first photo gets an outline to stand in; after that the latest earlier photo is the guide, with its date shown.

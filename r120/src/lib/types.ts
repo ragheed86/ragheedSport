@@ -16,7 +16,7 @@ export interface Settings {
   id: 'me'; onboarded: boolean; lang: 'ar' | 'en'; theme: 'dark' | 'light' | 'system'; tz: string; reduceMotion: boolean; focus: boolean;
   height: number | null; startWeight: number | null; goalWeight: number | null; age: number | null; bodyFat: number | null; goals: string[];
   level: Record<'kettlebell' | 'rope' | 'bar', 0 | 1 | 2>; bells: number[]; equipment: string[];
-  trainDays: number[]; trainTime: string; stepsGoal: number; sleepGoal: number; bedtime: string; waterGoal: number; proteinGoal: number | null;
+  /** A kettlebell workout in rounds on every day, rest days included. */ dailyKb: boolean; trainDays: number[]; trainTime: string; stepsGoal: number; sleepGoal: number; bedtime: string; waterGoal: number; proteinGoal: number | null;
   restrictions: string[]; restrictionNote: string; reminders: Record<string, { on: boolean; time: string }>; quiet: { from: string; to: string };
   lock: boolean; hidePhotos: boolean; /** Which photos also get a copy in the iPhone's Photos app. */ toPhotos: 'none' | 'face' | 'all'; consent: Record<string, number>; minimumDay: string[]; score: Weights; comebackAfter: number; forecast: { days: number; obs: number };
   googleId: string; challenge: Challenge; migratedV1: number | null; lastBackup: number | null; favorites: string[]; readiness: boolean;

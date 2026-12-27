@@ -31,7 +31,7 @@ export function blockedBy(slug: string, r: readonly string[]): string | null {
   if (r.includes('hang') && skill === 'bar') return 'hang';
   if (r.includes('overhead') && OVERHEAD.test(slug)) return 'overhead';
   if (r.includes('swing') && /swing|clean|snatch/.test(slug)) return 'swing';
-  if (r.includes('balance') && /single-leg|windmill|get-up|rope-single|renegade/.test(slug)) return 'balance';
+  if (r.includes('balance') && /single-leg|windmill|get-up|rope-single|renegade|reverse-lunge/.test(slug)) return 'balance';
   return null;
 }
 export function adapt(t: Template, r: readonly string[]): Template {

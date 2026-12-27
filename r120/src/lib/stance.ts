@@ -12,7 +12,7 @@ const FIG = {
   rope: { head: [50, 21.4], shL: [59, 34.4], shR: [41, 34.4], elL: [64, 46.5], elR: [36, 46.5], wrL: [70, 57], wrR: [30, 57], hipL: [55, 58.4], hipR: [45, 58.4], knL: [54.5, 75.9], knR: [45.5, 75.9], anL: [54, 93.6], anR: [46, 93.6], heelL: [54, 95.6], heelR: [46, 95.6], toeL: [56, 96.6], toeR: [44, 96.6] },
   body: { head: [50, 21], shL: [59, 34], shR: [41, 34], elL: [63.5, 46], elR: [36.5, 46], wrL: [65, 58], wrR: [35, 58], hipL: [55, 58], hipR: [45, 58], knL: [56.5, 75.7], knR: [43.5, 75.7], anL: [57, 93.5], anR: [43, 93.5], heelL: [57, 95.5], heelR: [43, 95.5], toeL: [60, 96.5], toeR: [40, 96.5] },
 } satisfies Record<string, Figure>;
-const OF: Record<StanceKey, keyof typeof FIG> = { squat: 'squat', hinge: 'hinge', swing: 'hinge', press: 'press', pullup: 'hang', hang: 'hang', rope: 'rope', body: 'body', bodySide: 'hinge' };
+const OF: Record<StanceKey, keyof typeof FIG> = { squat: 'squat', hinge: 'hinge', swing: 'hinge', press: 'press', pullup: 'hang', hang: 'hang', rope: 'rope', deadlift: 'hinge', row: 'hinge', curl: 'hinge', lunge: 'squat', clean: 'hinge', body: 'body', bodySide: 'hinge' };
 export const isSide = (k: StanceKey) => (k === 'bodySide' ? true : k === 'body' ? false : DRILLS[k].view === 'side');
 const TORSO = 24, HEAD = 6.6;
 /** The figure for this movement in pixels, standing in the middle of a w by h picture. `flip` faces it the other way. */
@@ -54,7 +54,7 @@ export function drawStance(c: CanvasRenderingContext2D, k: StanceKey, o: { color
   if (side) { limb(sh, 5.6, hip, 5.2); } else { x.lineWidth = 6 * u; x.beginPath(); x.moveTo(...f.shL); x.lineTo(...f.shR); x.quadraticCurveTo(f.shR[0] + (hip[0] - f.shR[0]) * 0.45, (sh[1] + hip[1]) / 2, ...f.hipR); x.lineTo(...f.hipL); x.quadraticCurveTo(f.shL[0] + (hip[0] - f.shL[0]) * 0.45, (sh[1] + hip[1]) / 2, ...f.shL); x.closePath(); x.stroke(); x.fill(); }
   limb(f.head, 3, sh, 3.4); x.beginPath(); x.ellipse(f.head[0], f.head[1], HEAD * 0.82 * u, HEAD * u, 0, 0, 7); x.fill();
   const bell = (p: XY) => { x.lineWidth = 1.8 * u; x.beginPath(); x.arc(p[0], p[1] + 2.5 * u, 3.4 * u, Math.PI, 0); x.stroke(); x.beginPath(); x.arc(p[0], p[1] + 7 * u, 5 * u, 0, 7); x.fill(); };
-  if (k === 'squat') bell([f.wrL[0], f.wrL[1] - 4 * u]); if (k === 'hinge' || k === 'swing') bell(f.wrL); if (k === 'press') bell([f.wrL[0] + (o.flip ? -3 : 3) * u, f.wrL[1]]);
+  if (k === 'squat' || k === 'lunge') bell([f.wrL[0], f.wrL[1] - 4 * u]); if (['hinge', 'swing', 'deadlift', 'row', 'curl', 'clean'].includes(k)) bell(f.wrL); if (k === 'press') bell([f.wrL[0] + (o.flip ? -3 : 3) * u, f.wrL[1]]);
   if (k === 'pullup' || k === 'hang') { x.lineWidth = 2.2 * u; x.beginPath(); x.moveTo(w / 2 - 27 * u, f.wrL[1]); x.lineTo(w / 2 + 27 * u, f.wrL[1]); x.stroke(); }
   c.save(); c.globalAlpha = o.alpha; c.drawImage(s, 0, 0); c.restore();
 }

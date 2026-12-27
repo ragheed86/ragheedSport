@@ -3,12 +3,14 @@
 export const J = { nose: 0, shL: 11, shR: 12, elL: 13, elR: 14, wrL: 15, wrR: 16, hipL: 23, hipR: 24, knL: 25, knR: 26, anL: 27, anR: 28, heelL: 29, heelR: 30, toeL: 31, toeR: 32 } as const;
 export type Joint = keyof typeof J; type Side = 'L' | 'R'; type P = { x: number; y: number; v: number }; type Pts = Record<Joint, P>;
 export interface Lm { x: number; y: number; visibility?: number }
-export type DrillKey = 'squat' | 'pullup' | 'rope' | 'hinge' | 'swing' | 'press' | 'hang';
+export type DrillKey = 'squat' | 'pullup' | 'rope' | 'hinge' | 'swing' | 'press' | 'hang' | 'deadlift' | 'row' | 'curl' | 'lunge' | 'clean';
 const ang = (a: P, b: P, c: P) => { const u = [a.x - b.x, a.y - b.y] as const, v = [c.x - b.x, c.y - b.y] as const, d = (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v) || 1); return (Math.acos(Math.max(-1, Math.min(1, d))) * 180) / Math.PI; };
 const mid = (a: P, b: P): P => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, v: Math.min(a.v, b.v) });
 const LEG: Joint[] = ['shL', 'shR', 'hipL', 'hipR', 'knL', 'knR', 'anL', 'anR'], ARM: Joint[] = ['shL', 'shR', 'elL', 'elR', 'wrL', 'wrR', 'hipL', 'hipR'];
+/** Drills judged by the elbow from the side. */
+const PULL: readonly DrillKey[] = ['row', 'curl'];
 export interface Drill { ar: string; en: string; ex: string; view: 'side' | 'front'; low: number; high: number; dip: number; hold?: boolean; need: Joint[]; checks: Fault[]; limits: { ar: string; en: string } }
-export type Fault = 'depth' | 'lean' | 'heel' | 'squatty' | 'shallow' | 'lockout' | 'back' | 'high' | 'elbow' | 'tilt' | 'chin' | 'extend' | 'sway' | 'even' | 'drop' | 'straight' | 'jump' | 'wide' | 'knees';
+export type Fault = 'depth' | 'lean' | 'heel' | 'squatty' | 'shallow' | 'lockout' | 'back' | 'high' | 'elbow' | 'tilt' | 'chin' | 'extend' | 'sway' | 'even' | 'drop' | 'straight' | 'jump' | 'wide' | 'knees' | 'rise' | 'pull' | 'curlup' | 'split';
 export const DRILLS: Record<DrillKey, Drill> = {
   squat: { ar: 'سكوات غوبلت', en: 'Goblet squat', ex: 'kettlebell-goblet-squat', view: 'side', low: 100, high: 158, dip: 135, need: LEG, checks: ['depth', 'lean', 'heel'], limits: { ar: 'من الجنب ما بتشوف الكاميرا إذا الركب داخلة لجوا، ولا وزن الكيتل بيل.', en: 'From the side the camera cannot see knees caving in, or the load.' } },
   pullup: { ar: 'عقلة نظيفة', en: 'Strict pull-up', ex: 'pull-ups', view: 'front', low: 88, high: 148, dip: 120, need: ARM, checks: ['chin', 'extend', 'sway', 'even', 'drop'], limits: { ar: 'ما في تمييز للبار نفسه، فمرور الدقن مقدّر من ارتفاع الإيدين.', en: 'The bar itself is not detected: chin clearance is estimated from the hands.' } },
@@ -16,6 +18,11 @@ export const DRILLS: Record<DrillKey, Drill> = {
   hinge: { ar: 'انحناء الورك', en: 'Hip hinge', ex: 'kettlebell-romanian-deadlift', view: 'side', low: 112, high: 162, dip: 140, need: LEG, checks: ['shallow', 'squatty', 'lockout', 'back'], limits: { ar: 'ما فينا نحكم على تقوّس أسفل الضهر.', en: 'Lower-back rounding cannot be judged.' } },
   swing: { ar: 'أرجحة', en: 'Swing', ex: 'kettlebell-swing', view: 'side', low: 115, high: 162, dip: 140, need: LEG, checks: ['shallow', 'squatty', 'lockout', 'back', 'high'], limits: { ar: 'الحركة السريعة بإضاءة ضعيفة بتضيّع التتبّع.', en: 'Fast movement in low light loses tracking.' } },
   press: { ar: 'ضغط فوق الراس', en: 'Overhead press', ex: 'single-arm-kettlebell-military-press-to-side', view: 'front', low: 90, high: 155, dip: 0, need: ARM, checks: ['elbow', 'tilt'], limits: { ar: 'العمق لقدام وورا ما بينقاس من قدام.', en: 'Forward and back drift is not measured from the front.' } },
+  deadlift: { ar: 'ديدلفت سومو', en: 'Sumo deadlift', ex: 'kettlebell-sumo-deadlift', view: 'side', low: 115, high: 160, dip: 138, need: LEG, checks: ['shallow', 'lockout', 'back'], limits: { ar: 'ما فينا نحكم على تقوّس أسفل الضهر، ولا على فتحة الركب من الجنب.', en: 'Lower-back rounding and knee width cannot be judged from the side.' } },
+  row: { ar: 'تجديف', en: 'Row', ex: 'kettlebell-row', view: 'side', low: 105, high: 148, dip: 128, need: [...ARM, 'knL', 'knR'], checks: ['pull', 'extend', 'rise'], limits: { ar: 'ما فينا نحكم على تقوّس أسفل الضهر.', en: 'Lower-back rounding cannot be judged.' } },
+  curl: { ar: 'ثني الذراعين', en: 'Goblet curl', ex: 'kettlebell-goblet-curl', view: 'side', low: 78, high: 145, dip: 112, need: ARM, checks: ['curlup', 'extend', 'back'], limits: { ar: 'الكاميرا بتشوف الإيد القريبة منها بس.', en: 'Only the arm nearer the camera is judged.' } },
+  lunge: { ar: 'اندفاع لورا', en: 'Reverse lunge', ex: 'kettlebell-reverse-lunge', view: 'side', low: 112, high: 158, dip: 140, need: LEG, checks: ['split', 'lean'], limits: { ar: 'من الجنب ما بتشوف الكاميرا إذا الركبة داخلة لجوا.', en: 'From the side the camera cannot see the knee caving in.' } },
+  clean: { ar: 'كلين', en: 'Clean', ex: 'kettlebell-clean', view: 'side', low: 118, high: 160, dip: 140, need: LEG, checks: ['shallow', 'squatty', 'lockout', 'back', 'high'], limits: { ar: 'ما فينا نحكم على لفّة الكيتل بيل حوالين الإيد.', en: 'How the bell turns around the hand is not judged.' } },
   hang: { ar: 'تعلّق', en: 'Dead hang', ex: 'dead-hang', view: 'front', low: 0, high: 0, dip: 0, hold: true, need: ARM, checks: ['straight', 'sway'], limits: { ar: 'ما فينا نحكم على قوة القبضة.', en: 'Grip is not judged.' } },
 };
 export const FAULTS: Record<Fault, { ar: string; en: string; level: 'red' | 'yellow'; at: string[] }> = {
@@ -25,7 +32,10 @@ export const FAULTS: Record<Fault, { ar: string; en: string; level: 'red' | 'yel
   tilt: { ar: 'لا تميل على جنب', en: 'Do not lean sideways', level: 'red', at: ['sh', 'hip'] }, chin: { ar: 'اسحب أعلى شوي', en: 'Pull a little higher', level: 'yellow', at: ['sh', 'el'] }, extend: { ar: 'انزل للآخر وافرد كوعك', en: 'All the way down', level: 'red', at: ['el'] },
   sway: { ar: 'ثبّت جسمك', en: 'Stop the swing', level: 'red', at: ['hip', 'an'] }, even: { ar: 'راجع توازن الكتفين', en: 'Check your shoulders are level', level: 'yellow', at: ['sh'] }, drop: { ar: 'انزل ببطء أكتر', en: 'Lower more slowly', level: 'yellow', at: ['el'] },
   straight: { ar: 'افرد إيديك', en: 'Straighten your arms', level: 'red', at: ['el'] }, jump: { ar: 'نط أوطى', en: 'Jump lower', level: 'yellow', at: ['an'] }, wide: { ar: 'قرّب إيديك من خصرك', en: 'Hands closer to the waist', level: 'yellow', at: ['wr'] }, knees: { ar: 'نط من مشط القدم', en: 'Bounce from the ankles', level: 'yellow', at: ['kn'] },
+  rise: { ar: 'خليك منحني، لا توقف', en: 'Stay bent over', level: 'red', at: ['sh', 'hip'] }, pull: { ar: 'اسحب كوعك لورا أكتر', en: 'Pull the elbow further back', level: 'red', at: ['el'] }, curlup: { ar: 'اطلع للآخر', en: 'Curl all the way up', level: 'yellow', at: ['el'] }, split: { ar: 'نزّل وركك أكتر', en: 'Sink a little lower', level: 'red', at: ['hip', 'kn'] },
 };
+/** What a repetition that turned back too early is called, and one that never finished. */
+const SHORT: Partial<Record<DrillKey, Fault>> = { squat: 'depth', pullup: 'chin', row: 'pull', curl: 'curlup', lunge: 'split' }, UNDONE: Partial<Record<DrillKey, Fault>> = { pullup: 'extend', row: 'extend', curl: 'extend', press: 'elbow', squat: 'depth', lunge: 'split' };
 export interface Out { visible: boolean; reason: 'none' | 'nobody' | 'joints' | 'settling'; missing: string[]; confidence: number; rep: boolean; cleanRep: boolean; faults: Fault[]; active: Fault[]; reps: number; clean: number; held: number; side: Side; points: Pts | null; angle: number | null; pace: number }
 
 export class Coach {
@@ -53,10 +63,13 @@ export class Coach {
     else {
       let m: number;
       if (!front) {
-        const G = { sh: p[`sh${S}`], hip: p[`hip${S}`], kn: p[`kn${S}`], an: p[`an${S}`], wr: p[`wr${S}`], toe: p[`toe${S}`], heel: p[`heel${S}`] }, knee = ang(G.hip, G.kn, G.an), hipA = ang(G.sh, G.hip, G.kn), face = Math.sign(G.toe.x - G.heel.x) || 1, lean = (Math.atan2((G.sh.x - G.hip.x) * face, G.hip.y - G.sh.y) * 180) / Math.PI;
-        m = this.kind === 'squat' ? knee : hipA;
+        const G = { sh: p[`sh${S}`], hip: p[`hip${S}`], kn: p[`kn${S}`], an: p[`an${S}`], el: p[`el${S}`], wr: p[`wr${S}`], toe: p[`toe${S}`], heel: p[`heel${S}`] }, knee = ang(G.hip, G.kn, G.an), hipA = ang(G.sh, G.hip, G.kn), face = Math.sign(G.toe.x - G.heel.x) || 1, lean = (Math.atan2((G.sh.x - G.hip.x) * face, G.hip.y - G.sh.y) * 180) / Math.PI;
+        m = PULL.includes(this.kind) ? ang(G.sh, G.el, G.wr) : this.kind === 'squat' || this.kind === 'lunge' ? knee : hipA;
         if (this.kind === 'squat') { if (knee < 130 && lean > 52) now.push('lean'); if (knee < 130 && G.toe.y - G.heel.y > torso * 0.16) now.push('heel'); }
-        else { if (m < 125 && knee < (this.kind === 'swing' ? 95 : 85)) now.push('squatty'); if (m > 150 && lean < -13) now.push('back'); if (this.kind === 'swing' && G.wr.y < p.nose.y - torso * 0.08) now.push('high'); }
+        else if (this.kind === 'row') { if (lean < 25) { if (m < 128) now.push('rise'); this.dipMin = 999; if (this.state === 'up') return this.close(now, out); } } // standing with the bell is not a row
+        else if (this.kind === 'curl') { if (lean < -13) now.push('back'); }
+        else if (this.kind === 'lunge') { if (knee < 130 && lean > 38) now.push('lean'); }
+        else { if (this.kind !== 'deadlift' && m < 125 && knee < (this.kind === 'swing' || this.kind === 'clean' ? 95 : 85)) now.push('squatty'); if (m > 150 && lean < -13) now.push('back'); if ((this.kind === 'swing' || this.kind === 'clean') && G.wr.y < p.nose.y - torso * 0.08) now.push('high'); }
       } else if (this.kind === 'press') {
         const s: Side = p.wrL.y < p.wrR.y ? 'L' : 'R', wr = p[`wr${s}`]; m = ang(p[`sh${s}`], p[`el${s}`], wr); out.side = s;
         if (wr.y > p[`sh${s}`].y + torso * 0.25) return this.close(now, out); // bell is down, not pressing
@@ -80,7 +93,7 @@ export class Coach {
     if (this.state === 'up') {
       this.dipMin = Math.min(this.dipMin, m);
       if (m < d.low) { this.state = 'down'; this.min = m; this.peak = m; this.topGap = 9; this.botAt = this.t; }
-      else if (m > d.high) { if (d.dip && this.dipMin < d.dip) this.hit(k === 'squat' ? 'depth' : k === 'pullup' ? 'chin' : 'shallow', out); this.dipMin = 999; }
+      else if (m > d.high) { if (d.dip && this.dipMin < d.dip) this.hit(SHORT[k] ?? 'shallow', out); this.dipMin = 999; }
     } else {
       if (m < this.min) { this.min = m; this.peak = m; }
       if (m <= this.min + 6) this.botAt = this.t;
@@ -89,7 +102,7 @@ export class Coach {
         this.state = 'up'; this.dipMin = 999; this.peak = 0;
         if (k === 'pullup') { if (this.topGap > 0.1) this.hit('chin', out); if (this.t - this.botAt < 350) this.hit('drop', out); }
         this.rep(out);
-      } else if (this.peak > this.min + 28 && m < this.peak - 22) { this.hit(k === 'pullup' ? 'extend' : k === 'press' ? 'elbow' : k === 'squat' ? 'depth' : 'lockout', out); this.min = m; this.peak = m; } // turned round before finishing
+      } else if (this.peak > this.min + 28 && m < this.peak - 22) { this.hit(UNDONE[k] ?? 'lockout', out); this.min = m; this.peak = m; } // turned round before finishing
     }
   }
   private rope(p: Pts, hip: P, torso: number, t: number, now: Fault[], out: Out) {
