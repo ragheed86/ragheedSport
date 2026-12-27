@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { bodyAt, MOVES, type Body, type MoveKey, type V3 } from './moves';
 type Part = { mesh: T.Object3D; put: (b: Body) => void };
-const C = { skin: '#c98f6b', shirt: '#f4f1e8', shorts: '#26343d', shoe: '#ff572d', sole: '#f4f1e8', hair: '#221b18', bell: '#d8ff36', handle: '#8f9693' };
+const C = { skin: '#a9a7a2', shirt: '#4b4e4c', shorts: '#2a2d2b', shoe: '#6a6d6a', sole: '#f5f2ea', hair: '#141514', bell: '#d9ff43', handle: '#8f9693' };
 const UP = new T.Vector3(0, 1, 0), v = (a: V3) => new T.Vector3(...a);
 export interface Stage { show: (m: MoveKey) => void; /** Draws one moment, `t` from 0 to 1. */ at: (t: number) => void; turn: (azimuth: number, tilt?: number) => void; size: (w: number, h: number) => void; end: () => void }
 export function stage(canvas: HTMLCanvasElement, dark: boolean): Stage {
@@ -10,9 +10,9 @@ export function stage(canvas: HTMLCanvasElement, dark: boolean): Stage {
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = 1.15;
   const mat = (c: string, rough = 0.75, metal = 0) => { let m = mats.get(c); if (!m) { m = new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal }); mats.set(c, m); junk.push(m); } return m; };
   const mesh = (g: T.BufferGeometry, m: T.Material) => { junk.push(g); const x = new T.Mesh(g, m); x.castShadow = x.receiveShadow = true; return x; };
-  scene.add(new T.HemisphereLight('#ffffff', '#5a5f66', 1.5)); const sun = new T.DirectionalLight('#fff4e2', 3); sun.position.set(2.2, 4.2, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 2.4, bottom: -1.2, near: 0.5, far: 9 }); const rim = new T.DirectionalLight('#9fc2ff', 1.6); rim.position.set(-2.5, 2.2, -2.8); scene.add(sun, rim);
+  scene.add(new T.HemisphereLight('#ffffff', '#5a5f66', 1.5)); const sun = new T.DirectionalLight('#ffffff', 3); sun.position.set(2.2, 4.2, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 2.4, bottom: -1.2, near: 0.5, far: 9 }); const rim = new T.DirectionalLight('#ffffff', 1.6); rim.position.set(-2.5, 2.2, -2.8); scene.add(sun, rim);
   const floor = mesh(new T.CircleGeometry(1.25, 64), new T.MeshStandardMaterial({ color: dark ? '#2b2e2b' : '#ddd8ca', roughness: 1 })); junk.push(floor.material as T.Material); floor.rotation.x = -Math.PI / 2; floor.castShadow = false; scene.add(floor);
-  const ring = mesh(new T.RingGeometry(1.22, 1.25, 64), new T.MeshBasicMaterial({ color: '#ff572d' })); junk.push(ring.material as T.Material); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; ring.castShadow = false; scene.add(ring);
+  const ring = mesh(new T.RingGeometry(1.22, 1.25, 64), new T.MeshBasicMaterial({ color: '#d9ff43' })); junk.push(ring.material as T.Material); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; ring.castShadow = false; scene.add(ring);
   /** A limb turned on a lathe from radii along its length, so muscles bulge where they should. */
   const limb = (from: keyof Body['j'], to: keyof Body['j'], radii: number[], color: string, a = 0, b = 1) => {
     const pts = radii.map((r, i) => new T.Vector2(r, i / (radii.length - 1))), curve = new T.SplineCurve(pts).getPoints(20).map((p) => new T.Vector2(Math.max(0.001, p.x), p.y)), x = mesh(new T.LatheGeometry(curve, 20), mat(color)); scene.add(x);

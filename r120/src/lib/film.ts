@@ -10,7 +10,7 @@ export const can4K = (sizes: { w: number; h: number }[]) => sizes.length > 0 && 
 export async function render(scenes: Scene[], o: Opts): Promise<Blob> {
   const type = recMime(); if (!type || !HTMLCanvasElement.prototype.captureStream) throw Error('unsupported'); if (!scenes.length) throw Error('empty');
   const [W, H] = sizeOf(o.ratio, o.short), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { alpha: false })!, u = Math.min(W, H) / 1080, ac = new AudioContext(), dest = ac.createMediaStreamDestination(), stop = () => { if (o.signal.aborted) throw new DOMException('cancelled', 'AbortError'); };
-  await Promise.all([document.fonts.load('700 100px "Saira Extra Condensed"', '0'), document.fonts.load('700 50px "IBM Plex Sans Arabic"', 'اليوم'), document.fonts.load('700 50px "Space Grotesk"', 'Day')]);
+  await Promise.all([document.fonts.load('700 100px "R120 Digits"', '0'), document.fonts.load('700 50px "IBM Plex Sans Arabic"', 'اليوم'), document.fonts.load('700 50px "Space Grotesk"', 'Day')]);
   type Ready = { s: Scene; img?: CanvasImageSource & { width: number; height: number }; framing?: Framing | null; vid?: HTMLVideoElement; url?: string; len: number };
   let base: Framing | null = null;
   const prep = async (s: Scene): Promise<Ready> => {
@@ -19,15 +19,15 @@ export async function render(scenes: Scene[], o: Opts): Promise<Blob> {
     return { s, len: s.seconds };
   };
   const paint = (r: Ready, a = 1, wipe = 1) => {
-    x.save(); x.globalAlpha = a; if (wipe < 1) { x.beginPath(); x.rect(o.rtl ? W * (1 - wipe) : 0, 0, W * wipe, H); x.clip(); } x.fillStyle = '#111211'; x.fillRect(0, 0, W, H);
+    x.save(); x.globalAlpha = a; if (wipe < 1) { x.beginPath(); x.rect(o.rtl ? W * (1 - wipe) : 0, 0, W * wipe, H); x.clip(); } x.fillStyle = '#101211'; x.fillRect(0, 0, W, H);
     const m = r.vid ?? r.img; if (m) { const w = r.vid ? r.vid.videoWidth : r.img!.width, h = r.vid ? r.vid.videoHeight : r.img!.height; let k = Math.max(W / w, H / h), dx = (W - w * k) / 2, dy = (H - h * k) / 2;
       // steady framing only moves and scales the whole picture evenly; it never reshapes the body
       if (o.steady && r.framing && base && r.framing.size > 0) { k = Math.max(k, Math.min(k * 1.6, base.size / r.framing.size)); dx = Math.min(0, Math.max(W - w * k, base.cx - r.framing.cx * k)); dy = Math.min(0, Math.max(H - h * k, base.cy - r.framing.cy * k)); } x.drawImage(m, dx, dy, w * k, h * k); }
-    const f = (s: number, num = false) => `700 ${s * u}px ${num ? '"Saira Extra Condensed"' : o.rtl ? '"IBM Plex Sans Arabic"' : '"Space Grotesk"'}, sans-serif`, edge = o.rtl ? W - 56 * u : 56 * u; x.direction = o.rtl ? 'rtl' : 'ltr'; x.textAlign = o.rtl ? 'right' : 'left'; x.textBaseline = 'alphabetic';
-    const t = (s: string, y: number, font: string, color: string) => { x.font = font; let q = s; while (x.measureText(q).width > W - 112 * u && q.length > 4) q = q.slice(0, -2); if (q !== s) q += '…'; if (m) { x.lineWidth = 10 * u; x.lineJoin = 'round'; x.strokeStyle = '#111211b0'; x.strokeText(q, edge, y); } x.fillStyle = color; x.fillText(q, edge, y); };
-    let y = H - (r.s.progress !== undefined ? 110 : 80) * u; for (const l of [...(r.s.lines ?? [])].reverse()) { t(l, y, f(46), '#f4f1e8'); y -= 66 * u; } if (r.s.big) { t(r.s.big, y, f(270, true), '#f4f1e8'); y -= 230 * u; }
-    if (r.s.title) { const words = r.s.title.split(' '), ls: string[] = ['']; x.font = f(78); for (const w of words) { const n = (ls.at(-1) + ' ' + w).trim(); if (x.measureText(n).width > W - 112 * u && ls.at(-1)) ls.push(w); else ls[ls.length - 1] = n; } const y0 = m ? 170 * u : H / 2 - (ls.length - 1) * 50 * u; ls.slice(0, 7).forEach((l, i) => t(l, y0 + i * 100 * u, f(78), '#f4f1e8')); }
-    if (r.s.gapNote) t(r.s.gapNote, H / 2, f(60), '#858886'); if (r.s.progress !== undefined) { x.fillStyle = '#ffffff40'; x.fillRect(56 * u, H - 64 * u, W - 112 * u, 10 * u); x.fillStyle = '#ff572d'; const w = (W - 112 * u) * r.s.progress; x.fillRect(o.rtl ? W - 56 * u - w : 56 * u, H - 64 * u, w, 10 * u); } x.restore();
+    const f = (s: number, num = false) => `${num ? 400 : 700} ${s * u}px ${num ? '"R120 Digits"' : o.rtl ? '"IBM Plex Sans Arabic"' : '"Space Grotesk"'}, sans-serif`, edge = o.rtl ? W - 56 * u : 56 * u; x.direction = o.rtl ? 'rtl' : 'ltr'; x.textAlign = o.rtl ? 'right' : 'left'; x.textBaseline = 'alphabetic';
+    const t = (s: string, y: number, font: string, color: string) => { x.font = font; let q = s; while (x.measureText(q).width > W - 112 * u && q.length > 4) q = q.slice(0, -2); if (q !== s) q += '…'; if (m) { x.lineWidth = 10 * u; x.lineJoin = 'round'; x.strokeStyle = '#101211b0'; x.strokeText(q, edge, y); } x.fillStyle = color; x.fillText(q, edge, y); };
+    let y = H - (r.s.progress !== undefined ? 110 : 80) * u; for (const l of [...(r.s.lines ?? [])].reverse()) { t(l, y, f(46), '#f5f2ea'); y -= 66 * u; } if (r.s.big) { t(r.s.big, y, f(270, true), '#f5f2ea'); y -= 230 * u; }
+    if (r.s.title) { const words = r.s.title.split(' '), ls: string[] = ['']; x.font = f(78); for (const w of words) { const n = (ls.at(-1) + ' ' + w).trim(); if (x.measureText(n).width > W - 112 * u && ls.at(-1)) ls.push(w); else ls[ls.length - 1] = n; } const y0 = m ? 170 * u : H / 2 - (ls.length - 1) * 50 * u; ls.slice(0, 7).forEach((l, i) => t(l, y0 + i * 100 * u, f(78), '#f5f2ea')); }
+    if (r.s.gapNote) t(r.s.gapNote, H / 2, f(60), '#858886'); if (r.s.progress !== undefined) { x.fillStyle = '#ffffff40'; x.fillRect(56 * u, H - 64 * u, W - 112 * u, 10 * u); x.fillStyle = '#d9ff43'; const w = (W - 112 * u) * r.s.progress; x.fillRect(o.rtl ? W - 56 * u - w : 56 * u, H - 64 * u, w, 10 * u); } x.restore();
   };
   const free = (r: Ready) => { r.vid?.pause(); if (r.url) URL.revokeObjectURL(r.url); (r.img as ImageBitmap | undefined)?.close?.(); };
   let rec: MediaRecorder | null = null, cur: Ready | null = null, music: AudioBufferSourceNode | null = null; const chunks: Blob[] = [], stream = c.captureStream(30);

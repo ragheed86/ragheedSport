@@ -29,7 +29,7 @@ export function RoundCam({ drill, watch, set, facing, voice, onReady, onPlaced, 
           ts = Math.max(ts + 1, Math.round(at)); const pts: Lm[] = lm.detectForVideo(v, ts).landmarks[0]?.map((p) => ({ x: p.x * w, y: p.y * h, visibility: p.visibility })) ?? [], q = coach.update(pts, at - t0 + 1), miss = q.missing.map((m) => JN[m]?.[ar ? 0 : 1]).filter(Boolean).join(ar ? ' و' : ', '); x.clearRect(0, 0, w, h);
           if (o.watch === 'place') {
             const off = q.points && offBy(o.drill, q.points, q.side, w, h), ok = !!q.points && !off; if (q.points && isSide(o.drill)) { const d = heading(pts); turned = d && d < 0 !== flip ? turned + 1 : 0; if (turned > 12) { flip = !flip; turned = 0; } }
-            good = ok ? good + dt : Math.max(0, good - dt * 2); drawStance(x, o.drill, { color: ok ? COL.ok : '#f4f1e8', alpha: ok ? 0.5 : 0.38, flip });
+            good = ok ? good + dt : Math.max(0, good - dt * 2); drawStance(x, o.drill, { color: ok ? COL.ok : '#f5f2ea', alpha: ok ? 0.5 : 0.38, flip });
             const t = ok ? (ar ? 'ممتاز، خليك هيك' : 'Good, hold it') : off ? OFF[off](o.drill)[ar ? 0 : 1] : q.reason === 'joints' ? (ar ? `مو مبين: ${miss}. ابعد شوي` : `Hidden: ${miss}. Step back a little`) : ar ? 'اوقف قدام الكاميرا، جوّا الظل' : 'Stand in front of the camera, inside the shadow';
             if (t !== told) { wait += dt; if (wait > 350 || !told) { wait = 0; tell(t, ok ? 'ok' : 'lost'); if (o.voice && at - spoke > 3500) { say(t, ar, true); spoke = at; } } } else wait = 0;
             if (!placed && (good >= 1000 || at - t0 > PATIENCE)) { placed = true; beep(1000, 0.15); o.onPlaced(); }
@@ -47,6 +47,6 @@ export function RoundCam({ drill, watch, set, facing, voice, onReady, onPlaced, 
     return () => { on = false; cancelAnimationFrame(raf); stream?.getTracks().forEach((t) => t.stop()); void lock?.release().catch(() => {}); };
   }, [facing]); // eslint-disable-line
   const m = facing === 'user';
-  return <div className="absolute inset-x-0 top-0 bottom-[calc(env(safe-area-inset-bottom)+92px)] bg-black"><video ref={video} playsInline muted className={cx('absolute inset-0 size-full', tall ? 'object-cover' : 'object-contain', m && '-scale-x-100', watch === 'rest' && 'opacity-40')} /><canvas ref={cv} className={cx('absolute inset-0 size-full', tall ? 'object-cover' : 'object-contain', m && '-scale-x-100')} />
-    {load !== null && <div className="absolute inset-0 grid place-items-center bg-black/85 p-8 text-center"><div className="w-full max-w-sm"><p className="mb-3 text-xl font-bold">{L('عم نجهّز المدرب', 'Preparing the coach')}</p><div className="h-3 bg-white/20"><div className="h-full bg-hot" style={{ width: `${load * 100}%` }} /></div></div></div>}</div>;
+  return <div className="absolute inset-0 bg-black"><video ref={video} playsInline muted className={cx('absolute inset-0 size-full', tall ? 'object-cover' : 'object-contain', m && '-scale-x-100', watch === 'rest' && 'opacity-40')} /><canvas ref={cv} className={cx('absolute inset-0 size-full', tall ? 'object-cover' : 'object-contain', m && '-scale-x-100')} />
+    {load !== null && <div className="absolute inset-0 grid place-items-center bg-black/85 p-8 text-center"><div className="w-full max-w-sm"><p className="mb-3 text-xl font-bold">{L('عم نجهّز المدرب', 'Preparing the coach')}</p><div className="h-2 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-hot" style={{ width: `${load * 100}%` }} /></div></div></div>}</div>;
 }
