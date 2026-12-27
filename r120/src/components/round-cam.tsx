@@ -12,19 +12,19 @@ export interface Told { t: string; c: keyof typeof COL }
 /** Nobody can reach the phone from three metres away, so the shadow gives up by itself. */
 const PATIENCE = 25000;
 /** The camera behind a whole workout. It stays open from the first round to the last; `watch` says what to do with the picture and `set` changes with every set. */
-export function RoundCam({ drill, watch, set, facing, voice, onReady, onPlaced, onRep, onTell, onError }: { drill: DrillKey; watch: Watch; set: string; facing: 'user' | 'environment'; voice: boolean; onReady: () => void; onPlaced: () => void; onRep: (reps: number, clean: number) => void; onTell: (m: Told) => void; onError: (m: string) => void }) {
-  const { L, ar } = useApp(), video = useRef<HTMLVideoElement>(null), cv = useRef<HTMLCanvasElement>(null), [load, setLoad] = useState<number | null>(0), [tall, setTall] = useState(true), now = useRef({ drill, watch, set, voice, onReady, onPlaced, onRep, onTell, onError }); now.current = { drill, watch, set, voice, onReady, onPlaced, onRep, onTell, onError };
+export function RoundCam({ drill, skip, watch, set, facing, voice, onReady, onPlaced, onRep, onTell, onError }: { drill: DrillKey; /** Corrections that don't fit this exercise. */ skip?: Fault[]; watch: Watch; set: string; facing: 'user' | 'environment'; voice: boolean; onReady: () => void; onPlaced: () => void; onRep: (reps: number, clean: number) => void; onTell: (m: Told) => void; onError: (m: string) => void }) {
+  const { L, ar } = useApp(), video = useRef<HTMLVideoElement>(null), cv = useRef<HTMLCanvasElement>(null), [load, setLoad] = useState<number | null>(0), [tall, setTall] = useState(true), now = useRef({ drill, skip, watch, set, voice, onReady, onPlaced, onRep, onTell, onError }); now.current = { drill, skip, watch, set, voice, onReady, onPlaced, onRep, onTell, onError };
   useEffect(() => {
     let on = true, raf = 0, stream: MediaStream | null = null, lock: Awaited<ReturnType<typeof screenOn>> | null = null; const v = video.current!, c = cv.current!;
     void (async () => {
       try {
         stream = await openCam(facing); if (!on) { stream.getTracks().forEach((t) => t.stop()); return; } v.srcObject = stream; await v.play(); if (!on) return; setTall(v.videoHeight > v.videoWidth);
         const lm = await landmarker('VIDEO', (n) => on && setLoad(n)); if (!on) return; setLoad(null); now.current.onReady(); screenOn().then((l) => { if (on) lock = l; else void l.release(); }).catch(() => {});
-        const x = c.getContext('2d')!; let seen = -1, ts = 0, before = performance.now(), job = '', coach = new Coach(drill), fb = new Feedback(), t0 = 0, good = 0, flip = false, turned = 0, told = '', spoke = 0, wait = 0, lastMsg = -1e9, lastBad: Fault | null = null, placed = false;
+        const x = c.getContext('2d')!; let seen = -1, ts = 0, before = performance.now(), job = '', coach = new Coach(drill, skip), fb = new Feedback(), t0 = 0, good = 0, flip = false, turned = 0, told = '', spoke = 0, wait = 0, lastMsg = -1e9, lastBad: Fault | null = null, placed = false;
         const tell = (t: string, k: keyof typeof COL) => { if (t !== told) { told = t; now.current.onTell({ t, c: k }); } };
         const loop = () => {
           if (!on) return; raf = requestAnimationFrame(loop); if (v.readyState < 2 || v.currentTime === seen) return; seen = v.currentTime; const o = now.current, at = performance.now(), dt = Math.min(200, at - before), w = v.videoWidth, h = v.videoHeight; before = at; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-          const id = `${o.watch}|${o.drill}|${o.set}`; if (id !== job) { job = id; coach = new Coach(o.drill); fb = new Feedback(); t0 = at; good = 0; told = ''; spoke = at; lastMsg = -1e9; lastBad = null; placed = false; wait = 0; x.clearRect(0, 0, w, h); }
+          const id = `${o.watch}|${o.drill}|${o.set}`; if (id !== job) { job = id; coach = new Coach(o.drill, o.skip); fb = new Feedback(); t0 = at; good = 0; told = ''; spoke = at; lastMsg = -1e9; lastBad = null; placed = false; wait = 0; x.clearRect(0, 0, w, h); }
           if (o.watch === 'rest') return; // the phone rests with you
           ts = Math.max(ts + 1, Math.round(at)); const pts: Lm[] = lm.detectForVideo(v, ts).landmarks[0]?.map((p) => ({ x: p.x * w, y: p.y * h, visibility: p.visibility })) ?? [], q = coach.update(pts, at - t0 + 1), miss = q.missing.map((m) => JN[m]?.[ar ? 0 : 1]).filter(Boolean).join(ar ? ' و' : ', '); x.clearRect(0, 0, w, h);
           if (o.watch === 'place') {

@@ -42,7 +42,7 @@ export class Coach {
   d: Drill; reps = 0; clean = 0; held = 0; counts: Partial<Record<Fault, number>> = {}; marks: { t: number; code: Fault }[] = []; repTimes: number[] = [];
   private run: Partial<Record<Fault, number>> = {}; private repFaults = new Set<Fault>(); private state: 'up' | 'down' = 'up'; private min = 999; private dipMin = 999; private peak = 0; private s: Pts | null = null; private side: Side = 'L'; private last = 0; private lost = 0; private steady = 0;
   private ready: boolean; private topGap = 9; private botAt = 0; private jt = 0; private stamps: number[] = []; private base?: number; private lo = 0; private hi = 0; private air = false; private high = 0; private t = 0;
-  constructor(public kind: DrillKey) { this.d = DRILLS[kind]; this.ready = kind !== 'press'; }
+  constructor(public kind: DrillKey, private skip: readonly Fault[] = []) { this.d = DRILLS[kind]; this.ready = kind !== 'press'; }
   /** lm: 33 points in pixels, t in ms from the start of the set. */
   update(lm: Lm[] | null | undefined, t: number): Out {
     const out: Out = { visible: false, reason: 'nobody', missing: [], confidence: 0, rep: false, cleanRep: false, faults: [], active: [], reps: this.reps, clean: this.clean, held: this.held, side: this.side, points: null, angle: null, pace: 0 };
@@ -121,11 +121,11 @@ export class Coach {
     if ((ang(p.shL, p.elL, p.wrL) + ang(p.shR, p.elR, p.wrR)) / 2 < 140) now.push('straight'); if (Math.abs(hip.x - wr.x) / torso > 0.34) now.push('sway');
   }
   private rep(out: Out) { this.reps++; out.rep = true; this.repTimes.push(this.t); if (!this.repFaults.size) { this.clean++; out.cleanRep = true; } this.repFaults.clear(); }
-  private hit(f: Fault, out: Out) { this.counts[f] = (this.counts[f] ?? 0) + 1; this.repFaults.add(f); this.marks.push({ t: this.t, code: f }); out.faults.push(f); }
+  private hit(f: Fault, out: Out) { if (this.skip.includes(f)) return; this.counts[f] = (this.counts[f] ?? 0) + 1; this.repFaults.add(f); this.marks.push({ t: this.t, code: f }); out.faults.push(f); }
   private close(now: Fault[], out: Out) { // a posture fault must last four frames, and is reported once until it clears
     for (const f of now) { this.run[f] = (this.run[f] ?? 0) + 1; if (this.run[f] === 4) this.hit(f, out); }
     for (const f of Object.keys(this.run) as Fault[]) if (!now.includes(f)) this.run[f] = 0;
-    out.active = now.filter((f) => (this.run[f] ?? 0) >= 4); out.reps = this.reps; out.clean = this.clean; out.held = this.held; return out;
+    out.active = now.filter((f) => (this.run[f] ?? 0) >= 4 && !this.skip.includes(f)); out.reps = this.reps; out.clean = this.clean; out.held = this.held; return out;
   }
 }
 /** One correction at a time: clear deviations first, and the same words not again for a while. */

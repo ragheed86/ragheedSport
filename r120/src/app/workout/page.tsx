@@ -1,7 +1,7 @@
 'use client';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Btn, Danger, Empty, Field, fmt, Go, Input, NumIn, Page, Row, Sec, Seg, Sheet, Step, useApp } from '@/components/ui';
+import { Btn, cx, Danger, Empty, Field, fmt, Go, Input, NumIn, Page, Row, Sec, Seg, Sheet, Step, useApp } from '@/components/ui';
 import { Sections } from '@/components/brand';
 import { MoveArt } from '@/components/move-art';
 import { MODES, RoundsTable, TYPES } from '@/components/session';
@@ -9,20 +9,20 @@ import { db, stamp } from '@/lib/db';
 import { fmtDay } from '@/lib/dates';
 import { useWorld } from '@/lib/data';
 import { countingOf, exName, search } from '@/lib/library';
-import { DAILY, dailyFor } from '@/lib/daily';
+import { dayPlan, inRounds, KINDS } from '@/lib/today';
 import { MOVES } from '@/lib/moves';
 import { lightToday } from '@/components/days';
-import { adapt, blockedBy, planFor, TEMPLATES } from '@/lib/plan';
+import { adapt, blockedBy, TEMPLATES } from '@/lib/plan';
 import { totals } from '@/lib/training';
 import type { Mode, Session, SessionType, Template } from '@/lib/types';
 export default function Workout() {
   const { s, today, L, ar, toast } = useApp(), w = useWorld(s, today), own = useLiveQuery(() => db.templates.toArray(), []), rounds = useLiveQuery(() => db.rounds.toArray(), []), [cls, setCls] = useState(false), [edit, setEdit] = useState<Template | null>(null), [open, setOpen] = useState<Session | null>(null), [min, setMin] = useState<number | null>(60), [rpe, setRpe] = useState(6), [note, setNote] = useState('');
   if (!w || !own || !rounds) return null;
-  const kb = s.dailyKb ? dailyFor(s, today, lightToday(today)) : null, today1 = planFor(s, today, [...w.moved]), plan = kb && today1?.id.startsWith('kb-') ? null : today1, all = [...own, ...TEMPLATES.map((t) => adapt(t, s.restrictions)).filter((t) => t.steps.length)], hist = [...w.sessions].filter((x) => x.end).sort((a, b) => b.start - a.start), live = w.sessions.find((x) => !x.end), nameOf = (x: Session) => (x.name === 'v1' ? L('من الإصدار الأول', 'From version 1') : x.name || (ar ? TYPES[x.type][0] : TYPES[x.type][1]));
+  const on = !!w.byDay.get(today)?.scheduled, { kb, rope, plan } = dayPlan(s, today, true, lightToday(today)), two = [...(kb ? [['kb', kb] as const] : []), ...(rope ? [['rope', rope] as const] : [])], all = [...own, ...TEMPLATES.map((t) => adapt(t, s.restrictions)).filter((t) => t.steps.length)], hist = [...w.sessions].filter((x) => x.end).sort((a, b) => b.start - a.start), live = w.sessions.find((x) => !x.end), nameOf = (x: Session) => (x.name === 'v1' ? L('من الإصدار الأول', 'From version 1') : x.name || (ar ? TYPES[x.type][0] : TYPES[x.type][1]));
   return <Page title={L('التمرين', 'Workout')}>
-    {live && <Go kind="slab" href={live.template === DAILY ? '/rounds/' : '/play/'} className="mb-6 min-h-[72px] w-full text-2xl">{L('كمّل التمرين المفتوح', 'Resume the open session')}</Go>}
-    {kb && <section className="mb-8"><MoveArt ex={kb.rounds[0]!.ex} className="-mx-5 -mt-4 lg:mx-0 lg:max-w-2xl" /><p className="mt-1 text-dim">{L('كيتل بيل اليوم', "Today's kettlebell")}</p><h2 className="text-[32px] leading-tight font-bold">{ar ? kb.ar : kb.en}</h2><p className="mt-1 text-dim">{kb.rounds.map((r) => (ar ? MOVES[r.move].ar : MOVES[r.move].en)).join(L('، ', ', '))}</p>{!live && <Go kind="slab" href="/rounds/" className="mt-4 min-h-[72px] w-full text-[28px]">{L('ابدأ', 'Start')}</Go>}</section>}
-    {plan && <section className="mb-8">{!kb && plan.steps[0] && <MoveArt ex={plan.steps[0].ex} className="-mx-5 -mt-4 lg:mx-0 lg:max-w-2xl" />}<p className="text-dim">{kb ? L('وكمان اليوم', 'Also today') : L('خطة اليوم', "Today's plan")}</p><h2 className="text-[28px] leading-tight font-bold">{ar ? plan.nameAr : plan.nameEn}</h2>{!live && <Go kind={kb ? 'line' : 'slab'} href={`/play/?t=${plan.id}`} className="mt-3 min-h-16 w-full text-2xl">{kb ? L('افتحه', 'Open it') : L('ابدأ', 'Start')}</Go>}</section>}
+    {live && <Go kind="slab" href={inRounds(live.template) ? '/rounds/' : '/play/'} className="mb-6 min-h-[72px] w-full text-2xl">{L('كمّل التمرين المفتوح', 'Resume the open session')}</Go>}
+    {two.map(([k, x], i) => <section key={k} className="mb-8"><MoveArt ex={x.rounds[k === 'kb' ? 0 : 1]!.ex} className={cx('lg:mx-0 lg:max-w-2xl', i ? '-mx-5' : '-mx-5 -mt-4')} /><p className="mt-1 text-dim">{L(KINDS[k].ar, KINDS[k].en)}{on ? '' : L('، إضافي، اليوم راحة', ', optional: today is rest')}</p><h2 className="text-[32px] leading-tight font-bold">{ar ? x.ar : x.en}</h2><p className="mt-1 text-dim">{[...new Set(x.rounds.map((r) => (ar ? MOVES[r.move].ar : MOVES[r.move].en)))].join(L('، ', ', '))}</p>{!live && <Go kind={i || !on ? 'line' : 'slab'} href={KINDS[k].href} className={cx('mt-4 w-full', i || !on ? 'min-h-16 text-2xl' : 'min-h-[72px] text-[28px]')}>{L('ابدأ', 'Start')}</Go>}</section>)}
+    {plan && <section className="mb-8">{!two.length && plan.steps[0] && <MoveArt ex={plan.steps[0].ex} className="-mx-5 -mt-4 lg:mx-0 lg:max-w-2xl" />}<p className="text-dim">{two.length ? L('وكمان اليوم', 'Also today') : L('خطة اليوم', "Today's plan")}</p><h2 className="text-[28px] leading-tight font-bold">{ar ? plan.nameAr : plan.nameEn}</h2>{!live && <Go kind={two.length ? 'line' : 'slab'} href={`/play/?t=${plan.id}`} className="mt-3 min-h-16 w-full text-2xl">{two.length ? L('افتحه', 'Open it') : L('ابدأ', 'Start')}</Go>}</section>}
     <div className="mb-10 flex flex-wrap gap-3"><Btn onClick={() => setCls(true)}>{L('سجّل حصة كروسفت', 'Log a CrossFit class')}</Btn><Go href="/play/?t=light&type=post">{L('شغل بعد الحصة', 'After-class work')}</Go><Go href="/play/?t=assess&type=assessment">{L('اختبار المهارات', 'Skill assessment')}</Go></div>
     <Sections tab="/workout/" />
     <Sec title={L('القوالب', 'Templates')} side={<Btn kind="text" onClick={() => setEdit({ ...stamp(), nameAr: '', nameEn: '', mode: 'rounds', rounds: 5, work: 40, rest: 20, cap: 600, steps: [] })}>{L('قالب جديد', 'New')}</Btn>}>{all.filter((t) => t.id !== 'assess').map((t) => <Row key={t.id}><span className="min-w-0 flex-1"><b className="block text-lg leading-snug">{ar ? t.nameAr : t.nameEn}</b><span className="text-sm text-dim">{ar ? MODES[t.mode][0] : MODES[t.mode][1]}{L('، ', ', ')}{L(`${t.steps.length} حركات`, `${t.steps.length} movements`)}</span></span><Btn kind="text" onClick={() => setEdit(t.builtin ? { ...t, ...stamp(), builtin: false } : t)}>{t.builtin ? L('انسخ وعدّل', 'Copy') : L('عدّل', 'Edit')}</Btn><Go kind="text" href={`/play/?t=${t.id}`}>{L('ابدأ', 'Start')}</Go></Row>)}</Sec>

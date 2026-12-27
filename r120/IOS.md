@@ -7,6 +7,7 @@ The same screens as the website, packed inside an Xcode project, plus what only 
 | Apple Health in | sleep stages and awakenings, weight, body fat, lean mass, waist, steps, distance, energy, heart rate, resting heart rate, HRV, breathing, oxygen, VO2 max, workout minutes | `Native/Health.swift` |
 | Apple Health out | finished workouts and typed weights, off until switched on, no guessed calories | `Native/Health.swift` |
 | Reminders | real notifications while the app is closed, up to 58 ahead, renewed at every opening | `Native/Reminders.swift` |
+| Steps reminder | cancelled in the background once Apple Health shows the goal; iOS wakes the app at most hourly and not while locked. If a signing team is refused the background entitlement, build with `CODE_SIGN_ENTITLEMENTS=R120/R120-basic.entitlements` | `Native/StepWatch.swift` |
 | Lock | Face ID or the phone's passcode | `Native/R120Plugin.swift` |
 | Voice notes to text | on the phone only; refused if the phone lacks the offline language | `Native/R120Plugin.swift` |
 | Save, share, print | the iPhone's own sheets | `Native/R120Plugin.swift` |

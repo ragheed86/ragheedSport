@@ -1,20 +1,42 @@
-/* The 3D athlete: how the body moves in each kettlebell exercise. Pure geometry in metres, no drawing, so the tests can feed the same joints to the camera coach.
+/* The 3D athlete: how the body moves in each kettlebell and jump rope exercise. Pure geometry in metres, no drawing, so the tests can feed the same joints to the camera coach.
    x is the athlete's left, y is up, z is where they face. */
-import type { DrillKey, Joint } from './pose';
+import type { DrillKey, Fault, Joint } from './pose';
 export type V3 = [number, number, number];
-export type MoveKey = 'squat' | 'hinge' | 'deadlift' | 'swing' | 'row' | 'press' | 'pushpress' | 'curl' | 'lunge' | 'clean';
+export type MoveKey = 'squat' | 'hinge' | 'deadlift' | 'swing' | 'row' | 'press' | 'pushpress' | 'curl' | 'lunge' | 'clean' | RopeKey;
+export type RopeKey = 'bounce' | 'alternate' | 'boxer' | 'run' | 'knees' | 'single' | 'side' | 'cross' | 'back' | 'double' | 'free';
 /** An arm as an angle from hanging straight down (positive goes forward and up) and the distance from shoulder to wrist. Angles make swings travel on an arc. */
 interface Arm { a: number; r: number; x: number }
 interface Pose { hip: [y: number, z: number]; lean: number; L: Arm; R: Arm; fL: [y: number, z: number]; fR: [y: number, z: number] }
 interface Key { t: number; p: Partial<Pose> }
-interface Move { drill: DrillKey; ex: string; ar: string; en: string; ms: number; stance: number; toes: number; hold: 'both' | 'right'; bell: 'hang' | 'arm' | 'horns'; row?: boolean; keys: Key[]; cues: [ar: string, en: string][] }
+/** Jump rope only: turns of the rope in one loop of the figure (minus is backwards), jumps in it, and corrections that don't fit this step. */
+interface Rope { turns: number; jumps: number; skip?: Fault[] }
+interface Move { drill: DrillKey; ex: string; ar: string; en: string; ms: number; stance: number; toes: number; hold: 'both' | 'right'; bell: 'hang' | 'arm' | 'horns'; row?: boolean; rope?: Rope; keys: Key[]; cues: [ar: string, en: string][] }
 const ANKLE = 0.09, SHIN = 0.43, THIGH = 0.43, TORSO = 0.5, UPPER = 0.29, FORE = 0.26, SHOULDER = 0.18, HIP = 0.095;
 const arm = (a: number, r: number, x: number): Arm => ({ a, r, x });
 const both = (a: number, r: number, x = 0.05) => ({ L: arm(a, r, x), R: arm(a, r, x) });
 const FLAT: [number, number] = [ANKLE, 0], STAND: Pose = { hip: [0.94, 0], lean: 2, ...both(17, 0.53), fL: FLAT, fR: FLAT };
 const GOBLET = both(54, 0.27, 0.055), RACK = arm(42, 0.17, 0.2), SIDE = arm(4, 0.52, 0.27);
 const HINGED: Partial<Pose> = { hip: [0.86, -0.25], lean: 66 }, SPLIT = { hip: [0.53, -0.42] as [number, number], lean: 8 }, BACK: [number, number] = [0.17, -0.86], LIFT: [number, number] = [0.2, -0.42], MID = { hip: [0.76, -0.2] as [number, number], lean: 5 };
+// Jump rope. The rope is under the feet in the middle of every turn, so that is where each jump is highest.
+const HANDS = both(24, 0.42, 0.36), LAND = { hip: [0.9, -0.02] as [number, number], lean: 4, ...HANDS }, UP = { hip: [1.0, -0.02] as [number, number], lean: 3, ...HANDS };
+const TOES: [number, number] = [0.105, 0], AIR: [number, number] = [0.222, -0.02], CROSSED = both(32, 0.4, -0.15), ASIDE = { L: arm(30, 0.42, 0.34), R: arm(38, 0.34, -0.2) };
+/** One jump on both feet, `at` its middle and `w` half its length, with the hands anywhere. */
+const hop = (at: number, w: number, hands: Partial<Pose> = {}): Key[] => [{ t: at - w * 0.8, p: { ...LAND, fL: TOES, fR: TOES, ...hands } }, { t: at, p: { ...UP, fL: AIR, fR: AIR, ...hands } }, { t: at + w * 0.8, p: { ...LAND, fL: TOES, fR: TOES, ...hands } }];
+/** Two jumps, one foot each: `free` is where the other foot goes. */
+const step = (free: [number, number], lift = 0): Key[] => { const u = { ...UP, hip: [0.99 + lift, -0.02] as [number, number], fL: AIR, fR: AIR }; return [{ t: 0, p: { ...LAND, fR: TOES, fL: free } }, { t: 0.25, p: u }, { t: 0.5, p: { ...LAND, fL: TOES, fR: free } }, { t: 0.75, p: u }]; };
+const jump = (ex: string, ar: string, en: string, ms: number, rope: Rope, keys: Key[], cues: Move['cues'], stance = 0.075): Move => ({ drill: 'rope', ex, ar, en, ms, stance, toes: 6, hold: 'both', bell: 'hang', rope, keys, cues });
 export const MOVES: Record<MoveKey, Move> = {
+  bounce: jump('rope-basic-bounce', 'نط بالقدمين', 'Basic bounce', 560, { turns: 1, jumps: 1 }, hop(0.5, 0.42), [['نطة صغيرة، قد ما يمرق الحبل', 'Small jumps, just enough for the rope'], ['لف الحبل من معصمك، مو من كتفك', 'Turn from the wrists, not the shoulders'], ['انزل على مشط قدمك وركبك مرتاحة', 'Land on the balls of the feet, knees soft']]),
+  alternate: jump('rope-alternate-foot', 'تبديل القدمين', 'Alternate foot', 1080, { turns: 2, jumps: 2 }, step([0.2, -0.14]), [['قدم لكل لفة، متل المشي بمكانك', 'One foot a turn, like walking on the spot'], ['خلي نطتك واطية وهادية', 'Keep it low and quiet'], ['كتافك مرتاحة ونظرك لقدام', 'Shoulders loose, eyes ahead']]),
+  boxer: jump('rope-boxer-step', 'خطوة الملاكم', 'Boxer step', 1120, { turns: 2, jumps: 2 }, step([0.115, 0.13]), [['انقل وزنك من رجل لرجل', 'Shift your weight from leg to leg'], ['الرجل التانية بتلمس الأرض بس', 'The other foot only touches'], ['هي حركة الراحة: خد نفسك فيها', 'This is the resting step: breathe']]),
+  run: jump('rope-running-step', 'خطوة الركض', 'Running step', 960, { turns: 2, jumps: 2 }, step([0.32, -0.24]), [['اركض مكانك، كل خطوة بلفة', 'Run on the spot, a turn a step'], ['خطوات خفيفة وسريعة', 'Light, quick steps'], ['جسمك مستقيم لقدام شوي', 'Tall, leaning forward a touch']]),
+  knees: jump('rope-high-knees', 'ركبة عالية', 'High knees', 1040, { turns: 2, jumps: 2, skip: ['knees'] }, step([0.52, 0.3], 0.01), [['ارفع ركبتك لمستوى وركك', 'Knee up to hip height'], ['لا تميل لورا', 'No leaning back'], ['انزل على مشط قدمك', 'Land on the ball of the foot']]),
+  single: jump('rope-single-leg', 'رجل وحدة', 'Single leg', 600, { turns: 1, jumps: 1 }, [{ t: 0.16, p: { ...LAND, fL: TOES, fR: [0.34, -0.26] } }, { t: 0.5, p: { ...UP, fL: AIR, fR: [0.38, -0.28] } }, { t: 0.84, p: { ...LAND, fL: TOES, fR: [0.34, -0.26] } }], [['نص الوقت على رجل، ونصه على التانية', 'Half the time on each leg'], ['نطات صغيرة، والركبة مرتاحة', 'Tiny jumps, soft knee'], ['إذا وجعك كاحلك، ارجع للقدمين', 'If the ankle hurts, go back to both feet']], 0.045),
+  side: jump('rope-side-swing', 'أرجحة جانبية', 'Side swing', 1240, { turns: 2, jumps: 2 }, [...hop(0.25, 0.2), ...hop(0.75, 0.13, ASIDE)], [['لفة جنبك، ولفة تحت رجليك', 'One turn beside you, one under'], ['إيديك سوا وقت اللفة الجانبية', 'Hands together for the side turn'], ['افتح إيديك قبل ما يوصل الحبل', 'Open the hands before the rope arrives']]),
+  cross: jump('rope-criss-cross', 'المتقاطع', 'Criss-cross', 1240, { turns: 2, jumps: 2 }, [...hop(0.25, 0.2), ...hop(0.75, 0.2, CROSSED)], [['قاطع إيديك قدام بطنك', 'Cross the hands in front of your belly'], ['خلي المعاصم برّات جسمك', 'Wrists out past the body'], ['لفة مفتوحة، ولفة مقاطعة', 'One open, one crossed']]),
+  back: jump('rope-backward', 'نط لورا', 'Backward', 640, { turns: -1, jumps: 1 }, hop(0.5, 0.4), [['الحبل بيبلش من قدامك وبيلف لورا', 'The rope starts in front and turns back'], ['ضهرك مستقيم', 'Back straight'], ['اسمع ضربة الحبل ونط معها', 'Listen for the rope and jump with it']]),
+  double: jump('rope-double-under', 'اللفة المزدوجة', 'Double under', 860, { turns: 2, jumps: 1, skip: ['jump'] }, [{ t: 0.14, p: { ...LAND, hip: [0.86, -0.05], lean: 7, fL: TOES, fR: TOES } }, { t: 0.32, p: { ...UP, hip: [1.03, -0.02], fL: [0.24, -0.02], fR: [0.24, -0.02] } }, { t: 0.5, p: { ...UP, hip: [1.07, -0.02], fL: [0.28, -0.02], fR: [0.28, -0.02] } }, { t: 0.68, p: { ...UP, hip: [1.03, -0.02], fL: [0.24, -0.02], fR: [0.24, -0.02] } }, { t: 0.88, p: { ...LAND, fL: TOES, fR: TOES } }], [['نطة أعلى، ولفتين سريعات بالمعصم', 'Jump higher, two fast turns of the wrist'], ['رجليك مستقيمة بالهوا', 'Legs straight in the air'], ['بين كل محاولتين نط عادي', 'Bounce normally between tries']]),
+  free: jump('rope-freestyle', 'تركيب حر', 'Freestyle', 2480, { turns: 4, jumps: 4 }, [...hop(0.125, 0.1), ...hop(0.375, 0.06, ASIDE), { t: 0.46, p: { ...LAND, fL: TOES, fR: TOES } }, ...hop(0.625, 0.1), ...hop(0.875, 0.1, CROSSED)], [['اربط تلات حركات بدون ما توقف', 'Link three steps without stopping'], ['إذا تعثرت، كمّل بنط عادي', 'If you trip, carry on with a bounce'], ['النظافة قبل السرعة', 'Clean before fast']]),
   squat: { drill: 'squat', ex: 'kettlebell-goblet-squat', ar: 'سكوات غوبلت', en: 'Goblet squat', ms: 3200, stance: 0.18, toes: 18, hold: 'both', bell: 'horns', keys: [{ t: 0, p: GOBLET }, { t: 0.45, p: { hip: [0.46, -0.27], lean: 28, ...GOBLET } }, { t: 0.55, p: { hip: [0.46, -0.27], lean: 28, ...GOBLET } }, { t: 0.92, p: GOBLET }],
     cues: [['الكيتل بيل لازق بصدرك', 'Bell close to the chest'], ['انزل لحد ما يصير وركك بمستوى ركبتك', 'Hips down to knee height'], ['كعبك عالأرض وصدرك مرفوع', 'Heels down, chest up']] },
   hinge: { drill: 'hinge', ex: 'kettlebell-romanian-deadlift', ar: 'ديدلفت روماني', en: 'Romanian deadlift', ms: 3400, stance: 0.13, toes: 6, hold: 'both', bell: 'hang', keys: [{ t: 0, p: {} }, { t: 0.45, p: { ...HINGED, ...both(-10, 0.54) } }, { t: 0.55, p: { ...HINGED, ...both(-10, 0.54) } }, { t: 0.92, p: {} }],
@@ -66,4 +88,12 @@ export function bodyAt(key: MoveKey, t: number): Body {
 /** The same joints flat, as the camera would see them: from the athlete's left side or from the front, in a picture `size` pixels high. */
 export function seen(key: MoveKey, t: number, view: 'side' | 'front', size = 1000): Record<Joint, { x: number; y: number }> {
   const { j } = bodyAt(key, t), k = size / 2.5; return Object.fromEntries((Object.keys(j) as (keyof Body['j'])[]).map((n) => [n, { x: size / 2 + (view === 'side' ? j[n][2] : j[n][0]) * k, y: size * 0.95 - j[n][1] * k }])) as Record<Joint, { x: number; y: number }>;
+}
+
+/** The rope at a moment of the figure's loop, from the left hand to the right, or null for a movement without one. It swings round the line between the hands. */
+export function ropeAt(key: MoveKey, t: number, body = bodyAt(key, t), n = 48): V3[] | null {
+  const r = MOVES[key].rope; if (!r) return null; const { j } = body, f = ((t % 1) + 1) % 1, grip = (s: 'L' | 'R') => add(j[`wr${s}`], mul(unit(sub(j[`wr${s}`], j[`el${s}`])), 0.13)), a = grip('L'), b = grip('R'), mid = mul(add(a, b), 0.5), half = (a[0] - b[0]) / 2;
+  // two turns inside one jump: slow while standing, fast in the air
+  const turn = r.turns * f * 2 * Math.PI - (Math.abs(r.turns) > r.jumps ? 1.95 * Math.sin(2 * Math.PI * f) : 0), reach = mid[1] - 0.012;
+  return Array.from({ length: n + 1 }, (_, i) => { const k = i / n, out = Math.sin(Math.PI * k) ** 0.75, x = mid[0] + Math.cos(Math.PI * k) * half + Math.sign(half) * Math.sin(2 * Math.PI * k) * 0.09, straight = 1 - 2 * k; return [x, mid[1] + (straight * (a[1] - b[1])) / 2 + Math.cos(turn) * reach * out, mid[2] + (straight * (a[2] - b[2])) / 2 + Math.sin(turn) * reach * out]; });
 }

@@ -11,6 +11,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         UNUserNotificationCenter.current().delegate = Reminders.shared
         // Workout beeps are heard with the silent switch on, and music from other apps keeps playing.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        // iOS may start the app in the background when new steps reach Health; the watch has to be running by then.
+        StepWatch.shared.start()
         return true
     }
 }

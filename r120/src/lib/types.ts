@@ -10,13 +10,13 @@ export interface Exercise {
   mistakes: string[] | null; regressions: string[] | null; progressions: string[] | null; syncedAt: string;
 }
 export type DayStatus = 'complete' | 'partial' | 'rest' | 'missed' | 'upcoming' | 'paused' | 'open';
-export interface Challenge { start: Day; total: number; pauses: { from: Day; to: Day | null }[]; history: { start: Day; changedAt: number }[]; phases: { key: string; ar: string; en: string; from: number; to: number }[]; assessments: number[] }
+export interface Challenge { start: Day; total: number; pauses: { from: Day; to: Day | null }[]; history: { start: Day; changedAt: number; /** Only when the challenge was started over: the pauses it had. */ pauses?: { from: Day; to: Day | null }[] }[]; phases: { key: string; ar: string; en: string; from: number; to: number }[]; assessments: number[] }
 export interface Weights { training: number; sleep: number; habits: number; photos: number }
 export interface Settings {
   id: 'me'; onboarded: boolean; lang: 'ar' | 'en'; theme: 'dark' | 'light' | 'system'; tz: string; reduceMotion: boolean; focus: boolean;
   height: number | null; startWeight: number | null; goalWeight: number | null; age: number | null; bodyFat: number | null; goals: string[];
   level: Record<'kettlebell' | 'rope' | 'bar', 0 | 1 | 2>; bells: number[]; equipment: string[];
-  /** A kettlebell workout in rounds on every day, rest days included. */ dailyKb: boolean; trainDays: number[]; trainTime: string; stepsGoal: number; sleepGoal: number; bedtime: string; waterGoal: number; proteinGoal: number | null;
+  /** Every training day: a kettlebell workout in rounds, and a jump rope one. */ dailyKb: boolean; dailyRope: boolean; trainDays: number[]; trainTime: string; stepsGoal: number; sleepGoal: number; bedtime: string; waterGoal: number; proteinGoal: number | null;
   restrictions: string[]; restrictionNote: string; reminders: Record<string, { on: boolean; time: string }>; quiet: { from: string; to: string };
   lock: boolean; hidePhotos: boolean; /** Which photos also get a copy in the iPhone's Photos app. */ toPhotos: 'none' | 'face' | 'all'; consent: Record<string, number>; minimumDay: string[]; score: Weights; comebackAfter: number; forecast: { days: number; obs: number };
   googleId: string; challenge: Challenge; migratedV1: number | null; lastBackup: number | null; favorites: string[]; readiness: boolean;

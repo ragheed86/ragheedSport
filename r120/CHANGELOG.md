@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.0, 2026-12-28
+
+Two workouts a training day, Sunday to Thursday: the kettlebell and now jump rope, with Friday and Saturday off. Jump rope follows a 120-day plan of eight stages, from first rhythm to freestyle, in five rounds by the clock with an easy day each week; the 3D figure turns a rope through eleven steps, and the camera counts the jumps. The challenge can start over at day 1 from the plan page or Settings: every record stays, and it can be undone. A new reminder at 16:00 when the steps goal isn't reached; on the phone it is cancelled as soon as Apple Health shows the goal, even with the app closed, as far as iOS allows.
+
 ## 3.1.0, 2026-12-28
 
 The daily kettlebell figure is now a dressed, realistic body with the same movements. The nine achievements are a set of plates with a measuring scale that fills. Reminders carry a short line that changes every day. Skill steps show the movement. English and light screens tidied.

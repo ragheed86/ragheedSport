@@ -75,9 +75,9 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     {open && <div className="p-5"><div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-2xl font-bold">{title}</h2><button type="button" aria-label={L('إغلاق', 'Close')} className="-me-2 grid size-12 shrink-0 place-items-center" onClick={() => r.current?.close()}><Icon name="close" /></button></div>{children}</div>}</dialog>;
 }
 /** Asks again on the same button before anything that cannot be undone. */
-export function Danger({ children, ask, onYes, className }: { children: ReactNode; ask: string; onYes: () => void; className?: string }) {
+export function Danger({ children, ask, yes, onYes, className }: { children: ReactNode; ask: string; /** Words on the confirming button when nothing is deleted. */ yes?: string; onYes: () => void; className?: string }) {
   const [q, set] = useState(false), { L } = useApp();
-  return q ? <span className={cx('flex flex-wrap items-center gap-2', className)} role="alert"><span>{ask}</span><Btn className="border-bad text-bad" onClick={() => { set(false); onYes(); }}>{L('إي، احذف', 'Yes, delete')}</Btn><Btn kind="text" onClick={() => set(false)}>{L('لا', 'No')}</Btn></span> : <Btn kind="text" className={cx('text-bad', className)} onClick={() => set(true)}>{children}</Btn>;
+  return q ? <span className={cx('flex flex-wrap items-center gap-2', className)} role="alert"><span>{ask}</span><Btn className="border-bad text-bad" onClick={() => { set(false); onYes(); }}>{yes ?? L('إي، احذف', 'Yes, delete')}</Btn><Btn kind="text" onClick={() => set(false)}>{L('لا', 'No')}</Btn></span> : <Btn kind="text" className={cx('text-bad', className)} onClick={() => set(true)}>{children}</Btn>;
 }
 export function useUrl(m: Media | Blob | null | undefined) {
   const url = useMemo(() => (m ? URL.createObjectURL(m instanceof Blob ? m : toBlob(m)) : null), [m]);

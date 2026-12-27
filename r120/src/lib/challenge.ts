@@ -20,6 +20,12 @@ export function pause(c: Challenge, today: Day): Challenge { return isPaused(c, 
 export function resume(c: Challenge, today: Day): Challenge {
   return { ...c, pauses: c.pauses.flatMap((p) => p.to !== null ? [p] : p.from >= today ? [] : [{ from: p.from, to: addDays(today, -1) }]) };
 }
+/** The last training day before the week's first rest is an easy one, when five or more days are trained. */
+export const easyDay = (trainDays: readonly number[], d: Day) => trainDays.length >= 5 && weekday(d) === (trainDays.length === 7 ? 6 : trainDays.find((x) => !trainDays.includes((x + 1) % 7)));
+/** Day 1 again. Only the numbering starts over: every record, photo and achievement keeps its date, and the attempt left behind can be brought back. */
+export const restart = (c: Challenge, start: Day, now = Date.now()): Challenge => ({ ...c, start, pauses: [], history: [...c.history, { start: c.start, changedAt: now, pauses: c.pauses }] });
+/** Undoes the last restart, while nothing else has moved the start since. */
+export const unrestart = (c: Challenge): Challenge => { const h = c.history.at(-1); return h?.pauses ? { ...c, start: h.start, pauses: h.pauses, history: c.history.slice(0, -1) } : c; };
 /** Records are stored by calendar date, so moving the start only renumbers days. The old start stays in the history. */
 export function moveStart(c: Challenge, start: Day, now = Date.now()): Challenge { return start === c.start ? c : { ...c, start, history: [...c.history, { start: c.start, changedAt: now }] }; }
 

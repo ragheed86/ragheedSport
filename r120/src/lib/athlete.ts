@@ -1,6 +1,6 @@
 /* Draws the 3D athlete. Loaded only when a screen shows it, because the 3D library is large. */
 import * as T from 'three';
-import { bodyAt, MOVES, type Body, type MoveKey, type V3 } from './moves';
+import { bodyAt, MOVES, ropeAt, type Body, type MoveKey, type V3 } from './moves';
 /** One colour per material in athlete.bin: skin, shirt, shorts, shoe, sock, hair, eye. Black and white like the pictures; only the weight is yellow. */
 const TONE = ['#b4b1ac', '#4a4d4b', '#2c2f2d', '#5d605e', '#1b1d1c', '#171817', '#d8d6d0'], C = { sole: '#f5f2ea', beard: '#2a2a29', bell: '#d9ff43', handle: '#8f9693' };
 const v = (a: V3) => new T.Vector3(...a);
@@ -16,11 +16,16 @@ export async function stage(canvas: HTMLCanvasElement, dark: boolean): Promise<S
   const ring = mesh(new T.RingGeometry(1.22, 1.25, 64), new T.MeshBasicMaterial({ color: '#d9ff43' })); junk.push(ring.material as T.Material); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; ring.castShadow = false; scene.add(ring);
   const man = body.build(); junk.push(man.mesh.geometry, man.mesh.material as T.Material, man.mesh.skeleton); scene.add(man.mesh);
   const bell = new T.Group(), iron = mesh(new T.SphereGeometry(0.102, 28, 20), mat(C.bell, 0.45)), grip = mesh(new T.TorusGeometry(0.058, 0.0155, 12, 28, Math.PI * 1.25), mat(C.handle, 0.35, 0.6)), foot = mesh(new T.CylinderGeometry(0.06, 0.06, 0.02, 24), mat(C.handle, 0.35, 0.6)); iron.position.y = -0.135; foot.position.y = -0.232; grip.rotation.z = -Math.PI * 0.125; grip.position.y = -0.045; bell.add(iron, grip, foot); scene.add(bell); const DOWN = new T.Vector3(0, -1, 0);
+  // a beaded rope: every bead lies along the curve between the two hands
+  const beads = 64, bead = new T.InstancedMesh(new T.CapsuleGeometry(0.0085, 0.022, 3, 8), mat(C.bell, 0.45), beads), handle = (['L', 'R'] as const).map(() => mesh(new T.CylinderGeometry(0.013, 0.013, 0.15, 12), mat(C.handle, 0.35, 0.6))); bead.castShadow = true; bead.frustumCulled = false; junk.push(bead.geometry, bead); scene.add(bead, ...handle); const UPWARD = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1), M = new T.Matrix4(), Q = new T.Quaternion();
   let key: MoveKey = 'squat', az = 0.7, tilt = 0.12, aspect = 1;
-  const aim = () => { const high = MOVES[key].drill === 'press', h = high ? 2.4 : 1.95, w = MOVES[key].bell === 'arm' ? 1.75 : 1.4, y = high ? 1.12 : 0.9, half = Math.tan((cam.fov * Math.PI) / 360), d = Math.max(h / 2 / half, w / 2 / half / aspect) + 0.2; cam.aspect = aspect; cam.position.set(Math.sin(az) * Math.cos(tilt) * d, y + Math.sin(tilt) * d, Math.cos(az) * Math.cos(tilt) * d); cam.lookAt(0, y - 0.03, MOVES[key].bell === 'arm' ? 0.14 : -0.08); cam.updateProjectionMatrix(); };
+  const aim = () => { const high = MOVES[key].drill === 'press' || !!MOVES[key].rope, h = high ? 2.4 : 1.95, w = MOVES[key].bell === 'arm' ? 1.75 : 1.4, y = high ? 1.12 : 0.9, half = Math.tan((cam.fov * Math.PI) / 360), d = Math.max(h / 2 / half, w / 2 / half / aspect) + 0.2; cam.aspect = aspect; cam.position.set(Math.sin(az) * Math.cos(tilt) * d, y + Math.sin(tilt) * d, Math.cos(az) * Math.cos(tilt) * d); cam.lookAt(0, y - 0.03, MOVES[key].bell === 'arm' ? 0.14 : -0.08); cam.updateProjectionMatrix(); };
   return {
     show: (m) => { key = m; aim(); }, turn: (a, t = tilt) => { az = a; tilt = Math.min(1.1, Math.max(0, t)); aim(); }, size: (w, h) => { gl.setPixelRatio(Math.min(2, devicePixelRatio || 1)); gl.setSize(w, h, false); aspect = w / Math.max(1, h); aim(); },
-    at: (t) => { const b = bodyAt(key, t); man.put(key, b); bell.position.set(...b.bell.at); bell.quaternion.setFromUnitVectors(DOWN, v(b.bell.dir)); gl.render(scene, cam); },
+    at: (t) => { const b = bodyAt(key, t); man.put(key, b); bell.position.set(...b.bell.at); bell.quaternion.setFromUnitVectors(DOWN, v(b.bell.dir)); 
+      const line = ropeAt(key, t, b, beads); bell.visible = !line; bead.visible = !!line; handle.forEach((h) => { h.visible = !!line; });
+      if (line) { for (let i = 0; i < beads; i++) { const p = v(line[i]!), q = v(line[i + 1]!), d = q.clone().sub(p); one.setY(d.length() / 0.039); bead.setMatrixAt(i, M.compose(p.add(q).multiplyScalar(0.5), Q.setFromUnitVectors(UPWARD, d.normalize()), one)); } bead.instanceMatrix.needsUpdate = true; (['L', 'R'] as const).forEach((s, i) => { const w = v(b.j[`wr${s}`]), d = w.clone().sub(v(b.j[`el${s}`])).normalize(); handle[i]!.position.copy(w).addScaledVector(d, 0.075); handle[i]!.quaternion.setFromUnitVectors(UPWARD, d); }); }
+      gl.render(scene, cam); },
     end: () => { for (const x of junk) x.dispose(); sun.shadow.map?.dispose(); gl.dispose(); gl.forceContextLoss(); },
   };
 }
@@ -53,7 +58,7 @@ function parse(buf: ArrayBuffer) {
         const side = s === 'L' ? 1 : -1, i = (k: number) => bone(s, k), sh = v(j[`sh${s}`]), el = v(j[`el${s}`]), wr = v(j[`wr${s}`]), hip = v(j[`hip${s}`]), kn = v(j[`kn${s}`]), an = v(j[`an${s}`]), u = el.clone().sub(sh), f = wr.clone().sub(el), t = u.clone().normalize().sub(f.clone().normalize()), n = t.length();
         t.lerp(new T.Vector3(side * 0.35, 0, 0).addScaledVector(front, -1).normalize().multiplyScalar(0.15), Math.max(0, 1 - n / 0.15)); // a straight arm has no plane of its own
         const c0 = on(i(0)); lie(i(0), c0, sh.clone().sub(c0), front, sh.distanceTo(c0) / rest[i(0)]!.len); lie(i(1), sh, u, t, u.length() / rest[i(1)]!.len); lie(i(2), el, f, t, f.length() / rest[i(2)]!.len);
-        const held = m.hold === 'both' || s === 'R', palm = !held || m.bell === 'horns' ? new T.Vector3(-side, 0, 0) : f.clone().cross(new T.Vector3(1, 0, 0)).negate(); lie(i(3), wr, f, palm);
+        const held = !m.rope && (m.hold === 'both' || s === 'R'), palm = !held || m.bell === 'horns' ? new T.Vector3(-side, 0, 0) : f.clone().cross(new T.Vector3(1, 0, 0)).negate(); lie(i(3), wr, f, palm);
         const th = kn.clone().sub(hip), cf = an.clone().sub(kn), out = v(j[`toe${s}`]).sub(v(j[`heel${s}`])); const flat = out.clone().setY(0).normalize(); lie(i(4), hip, th, flat.clone().addScaledVector(DOWN, th.z > 0 ? -th.z * 2 : 0), th.length() / rest[i(4)]!.len); lie(i(5), kn, cf, flat, cf.length() / rest[i(5)]!.len); lie(i(6), an, out, DOWN);
       }
     };

@@ -45,15 +45,15 @@ export const ASSESSMENTS = [1, 7, 15, 30, 45, 60, 75, 90, 105, 120];
 export function defaults(today: Day): T.Settings {
   return {
     id: 'me', onboarded: false, lang: 'ar', theme: 'dark', tz: 'Asia/Riyadh', reduceMotion: false, focus: false, height: null, startWeight: null, goalWeight: null, age: null, bodyFat: null, goals: [],
-    level: { kettlebell: 0, rope: 0, bar: 0 }, bells: [], equipment: [], dailyKb: true, trainDays: [0, 1, 2, 3, 4], trainTime: '09:00', stepsGoal: 10000, sleepGoal: 7.5, bedtime: '23:00', waterGoal: 2000, proteinGoal: null,
+    level: { kettlebell: 0, rope: 0, bar: 0 }, bells: [], equipment: [], dailyKb: true, dailyRope: true, trainDays: [0, 1, 2, 3, 4], trainTime: '09:00', stepsGoal: 10000, sleepGoal: 7.5, bedtime: '23:00', waterGoal: 2000, proteinGoal: null,
     restrictions: [], restrictionNote: '', quiet: { from: '22:30', to: '07:30' },
-    reminders: { photo: { on: true, time: '08:00' }, prep: { on: true, time: '08:30' }, workout: { on: true, time: '09:00' }, review: { on: false, time: '20:30' }, bed: { on: false, time: '22:15' } },
+    reminders: { photo: { on: true, time: '08:00' }, prep: { on: true, time: '08:30' }, workout: { on: true, time: '09:00' }, steps: { on: true, time: '16:00' }, review: { on: false, time: '20:30' }, bed: { on: false, time: '22:15' } },
     lock: false, hidePhotos: false, toPhotos: 'face', consent: {}, minimumDay: ['photo', 'move'], score: { training: 25, sleep: 25, habits: 25, photos: 25 }, comebackAfter: 3, forecast: { days: 14, obs: 7 }, googleId: '',
     challenge: { start: today, total: 120, pauses: [], history: [], phases: PHASES, assessments: ASSESSMENTS }, migratedV1: null, lastBackup: null, favorites: [], readiness: false,
   };
 }
 export const todayOf = (s: Pick<T.Settings, 'tz'>) => dayIn(Date.now(), s.tz);
-export async function getSettings() { const s = await db.settings.get('me'); const d = defaults(dayIn(Date.now())); return s ? { ...d, ...s, reminders: { ...d.reminders, ...s.reminders }, challenge: { ...d.challenge, ...s.challenge } } : d; }
+export async function getSettings() { const s = await db.settings.get('me'); const d = defaults(dayIn(Date.now())); /* before 3.2 the kettlebell ran every day; now two workouts share five days, Sunday to Thursday */ return s ? { ...d, ...s, ...(s.dailyRope === undefined && { trainDays: d.trainDays }), reminders: { ...d.reminders, ...s.reminders }, challenge: { ...d.challenge, ...s.challenge } } : d; }
 export async function saveSettings(p: Partial<T.Settings>) { await db.transaction('rw', db.settings, async () => { await db.settings.put({ ...(await getSettings()), ...p }); }); }
 export async function saveDay(day: Day, p: Partial<T.DayLog>) {
   await db.transaction('rw', db.days, async () => { const o = await db.days.get({ day }); await db.days.put({ ...stamp(), day, status: null, note: '', rest: false, ...o, ...p, updatedAt: Date.now() }); });

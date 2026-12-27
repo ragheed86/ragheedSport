@@ -7,10 +7,10 @@ import { MotionConfig } from 'motion/react';
 import { db, getSettings, saveSettings, todayOf } from '@/lib/db';
 import { fmtTime } from '@/lib/dates';
 import { NATIVE, unlock as faceId } from '@/lib/native';
-import { REMINDERS, ROUTE, due, lineFor } from '@/lib/remind';
+import { REMINDERS, ROUTE, due, lineFor, titleOf } from '@/lib/remind';
 import { NativeHost } from './native';
-import { useWorld } from '@/lib/data';
-import { DAILY } from '@/lib/daily';
+import { useMeasures, useWorld } from '@/lib/data';
+import { inRounds } from '@/lib/today';
 import { AppCtx, Btn, cx, useApp, type Ctx } from './ui';
 import { MODULES, SETTINGS, TABS, tabOf } from '@/lib/nav';
 import { Logo } from './brand';
@@ -42,7 +42,7 @@ function Nav({ path }: { path: string }) {
 /** What floats above the tabs: a workout left open, seen from anywhere, and the reminder that is due. */
 function Bars({ path }: { path: string }) {
   const { L } = useApp(), live = useLiveQuery(async () => (await db.sessions.toArray()).find((x) => x.end === null) ?? null, []);
-  return <div className="noprint pointer-events-none fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+78px)] z-30 grid gap-2 lg:inset-x-auto lg:end-6 lg:bottom-6 lg:w-96">{live && path !== '/' && path !== '/workout/' && <Link href={live.template === DAILY ? '/rounds/' : '/play/'} className="pointer-events-auto flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-hot bg-bg px-4 font-bold"><Icon name="play" on size={20} className="text-hotx rtl:-scale-x-100" />{L('كمّل التمرين المفتوح', 'Resume the open workout')}</Link>}<Reminders /></div>;
+  return <div className="noprint pointer-events-none fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+78px)] z-30 grid gap-2 lg:inset-x-auto lg:end-6 lg:bottom-6 lg:w-96">{live && path !== '/' && path !== '/workout/' && <Link href={inRounds(live.template) ? '/rounds/' : '/play/'} className="pointer-events-auto flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-hot bg-bg px-4 font-bold"><Icon name="play" on size={20} className="text-hotx rtl:-scale-x-100" />{L('كمّل التمرين المفتوح', 'Resume the open workout')}</Link>}<Reminders /></div>;
 }
 /** A screen cover, not encryption: the phone's own passcode does the real protecting. Uses Face ID through a passkey kept on this device. */
 function Lock({ children }: { children: ReactNode }) {
@@ -61,11 +61,11 @@ export async function makeLock(reason: string) {
 }
 /** Reminders inside the app. A web app can't wake a closed phone without a server, so the phone's calendar does that part (Settings). */
 function Reminders() {
-  const { s, today, now, L, ar } = useApp(), w = useWorld(s, today), [st, setSt] = useState<{ fired: string[]; snoozed: Record<string, number> }>({ fired: [], snoozed: {} });
+  const { s, today, now, L, ar } = useApp(), w = useWorld(s, today), walked = useMeasures('steps')?.find((x) => x.day === today)?.value ?? 0, [st, setSt] = useState<{ fired: string[]; snoozed: Record<string, number> }>({ fired: [], snoozed: {} });
   useEffect(() => { try { setSt({ fired: [], snoozed: {}, ...JSON.parse(localStorage.getItem('r120-rem') ?? '{}') }); } catch {} }, []);
   const save = (n: typeof st) => { setSt(n); localStorage.setItem('r120-rem', JSON.stringify({ fired: n.fired.slice(-20), snoozed: Object.fromEntries(Object.entries(n.snoozed).slice(-10)) })); };
-  if (!w) return null; const d = w.byDay.get(today), done = new Set<string>(); if (w.selfieDays.has(today)) done.add('photo'); if (d?.status === 'complete') { done.add('workout'); done.add('prep'); } if (d?.log?.mood) done.add('review');
-  const x = due(s, today, now, { done, fired: new Set(st.fired), snoozed: st.snoozed, training: !!d?.scheduled || (s.dailyKb && !!d && d.status !== 'paused'), clock: fmtTime(now, s.tz) }).at(-1); if (!x) return null;
+  if (!w) return null; const d = w.byDay.get(today), done = new Set<string>(); if (w.selfieDays.has(today)) done.add('photo'); if (d?.status === 'complete') { done.add('workout'); done.add('prep'); } if (d?.log?.mood) done.add('review'); if (walked >= s.stepsGoal) done.add('steps');
+  const x = due(s, today, now, { done, fired: new Set(st.fired), snoozed: st.snoozed, training: !!d?.scheduled && d.status !== 'paused', clock: fmtTime(now, s.tz) }).at(-1); if (!x) return null;
   const r = REMINDERS.find((q) => q.key === x.key)!, k = `${x.day}:${x.key}`, href = ROUTE[r.key]!(today);
-  return <aside aria-label={L('تذكير', 'Reminder')} className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-fg px-4 text-bg"><Link href={href} onClick={() => save({ ...st, fired: [...st.fired, k] })} className="flex min-h-14 flex-1 flex-col justify-center py-2 leading-snug"><b>{ar ? r.ar : r.en}</b><span className="text-[15px]">{lineFor(r.key, x.day, ar)}</span></Link><button type="button" className="min-h-14 px-3 underline" onClick={() => save({ ...st, snoozed: { ...st.snoozed, [k]: Date.now() + 15 * 6e4 } })}>{L('بعد ربع ساعة', 'In 15 min')}</button><button type="button" className="min-h-14 px-3 underline" onClick={() => save({ ...st, fired: [...st.fired, k] })}>{L('تم', 'Done')}</button></aside>;
+  return <aside aria-label={L('تذكير', 'Reminder')} className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-fg px-4 text-bg"><Link href={href} onClick={() => save({ ...st, fired: [...st.fired, k] })} className="flex min-h-14 flex-1 flex-col justify-center py-2 leading-snug"><b>{titleOf(r, ar)}</b><span className="text-[15px]">{lineFor(r.key, x.day, ar)}</span></Link><button type="button" className="min-h-14 px-3 underline" onClick={() => save({ ...st, snoozed: { ...st.snoozed, [k]: Date.now() + 15 * 6e4 } })}>{L('بعد ربع ساعة', 'In 15 min')}</button><button type="button" className="min-h-14 px-3 underline" onClick={() => save({ ...st, fired: [...st.fired, k] })}>{L('تم', 'Done')}</button></aside>;
 }

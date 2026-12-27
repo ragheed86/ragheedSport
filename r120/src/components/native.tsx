@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { dayIn, fmtDay, fmtTime } from '@/lib/dates';
-import { useWorld } from '@/lib/data';
+import { useMeasures, useWorld } from '@/lib/data';
 import { db, saveSettings } from '@/lib/db';
 import { metric } from '@/lib/metrics';
 import { inLibrary, libraryError, toLibrary, healthLog, NATIVE, phone, syncHealth, writeHealth, type HealthLog, type RemindState } from '@/lib/native';
@@ -13,7 +13,7 @@ import { Btn, Check, Note, Num, Row, Sec, Seg, useApp } from './ui';
 
 /** Runs behind every screen of the iPhone app: opens the screen a reminder points to, keeps the ringing schedule current and syncs Apple Health. */
 export function NativeHost() {
-  const { s, today, now, ar, L } = useApp(), w = useWorld(s, today), router = useRouter(), last = useRef(''), [again, setAgain] = useState(0), hour = Math.floor(now / 36e5);
+  const { s, today, now, ar, L } = useApp(), w = useWorld(s, today), steps = useMeasures('steps'), walked = steps?.find((x) => x.day === today)?.value ?? 0, router = useRouter(), last = useRef(''), [again, setAgain] = useState(0), hour = Math.floor(now / 36e5);
   useEffect(() => { const go = () => { void phone<{ route: string }>('launchRoute').then((r) => { if (r.route.startsWith('/')) router.push(r.route); }).catch(() => {}); }; go(); addEventListener('r120-open', go); return () => removeEventListener('r120-open', go); }, [router]);
   useEffect(() => { const f = () => { const light = document.documentElement.dataset.theme === 'light'; void phone('setStyle', { style: light ? 'LIGHT' : 'DARK' }, 'SystemBars').catch(() => {}); }; f(); const o = new MutationObserver(f); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); return () => o.disconnect(); }, []);
   // allowed just now, here or in iPhone Settings: iOS refused the earlier schedule, so send it again
@@ -23,10 +23,10 @@ export function NativeHost() {
   const edits = useLiveQuery(async () => `${(await db.sessions.toArray()).reduce((n, x) => (x.done ? Math.max(n, x.updatedAt) : n), 0)}|${(await db.measures.where({ metric: 'weight' }).toArray()).reduce((n, x) => (x.source === 'manual' ? Math.max(n, x.updatedAt) : n), 0)}`, []);
   useEffect(() => { if (!s.consent.healthWrite || !edits) return; const t = setTimeout(() => void writeHealth(s).catch(() => {}), 1500); return () => clearTimeout(t); }, [edits, s]);
   useEffect(() => {
-    if (!w) return; const d = w.byDay.get(today), done: string[] = []; if (w.selfieDays.has(today)) done.push(`${today}.photo`); if (d?.status === 'complete') done.push(`${today}.workout`, `${today}.prep`); if (d?.log?.mood) done.push(`${today}.review`);
-    const items = rings(s, w.days.filter((x) => x.day >= today).slice(0, 45).map((x) => ({ day: x.day, training: x.scheduled || s.dailyKb, off: x.status === 'paused' })), Date.now(), new Set(done), ar).slice(0, 58), key = JSON.stringify([items, done]); if (key === last.current) return;
-    const t = setTimeout(() => { last.current = key; void phone<{ scheduled: number }>('remindersSet', { items, done, snooze: L('ذكّرني بعد ربع ساعة', 'Remind me in 15 min') }).then((r) => { if (r.scheduled < items.length) last.current = ''; dispatchEvent(new Event('r120-rings')); }).catch(() => { last.current = ''; }); }, 800); return () => clearTimeout(t);
-  }, [w, s, today, hour, ar, L, again]);
+    if (!w || !steps) return; const d = w.byDay.get(today), done: string[] = []; if (w.selfieDays.has(today)) done.push(`${today}.photo`); if (d?.status === 'complete') done.push(`${today}.workout`, `${today}.prep`); if (d?.log?.mood) done.push(`${today}.review`); if (walked >= s.stepsGoal) done.push(`${today}.steps`);
+    const items = rings(s, w.days.filter((x) => x.day >= today).slice(0, 45).map((x) => ({ day: x.day, training: x.scheduled, off: x.status === 'paused' })), Date.now(), new Set(done), ar).slice(0, 58), key = JSON.stringify([items, done, s.stepsGoal, !!s.consent.health]); if (key === last.current) return;
+    const t = setTimeout(() => { last.current = key; void phone<{ scheduled: number }>('remindersSet', { items, done, steps: s.consent.health && s.reminders.steps?.on ? s.stepsGoal : 0, tz: s.tz, snooze: L('ذكّرني بعد ربع ساعة', 'Remind me in 15 min') }).then((r) => { if (r.scheduled < items.length) last.current = ''; dispatchEvent(new Event('r120-rings')); }).catch(() => { last.current = ''; }); }, 800); return () => clearTimeout(t);
+  }, [w, s, today, hour, ar, L, again, steps, walked]);
   return null;
 }
 
@@ -74,7 +74,7 @@ export function PhoneReminders() {
   return <div className="mt-4">{st.permission === 'ask' && <Btn kind="slab" onClick={async () => { setSt(await phone<RemindState>('remindersAsk')); dispatchEvent(new Event('r120-allowed')); }}>{L('فعّل التنبيهات', 'Turn on notifications')}</Btn>}
     {st.permission === 'denied' && <><Note tone="warn">{L('التنبيهات مقفولة لهالتطبيق من إعدادات الآيفون.', 'Notifications are off for this app in iPhone Settings.')}</Note><Btn onClick={() => void phone('openSettings')}>{L('افتح الإعدادات', 'Open Settings')}</Btn></>}
     {st.permission === 'granted' && <><Row><span>{L('تنبيهات مجدولة على جوالك', 'Scheduled on this phone')}{st.next > 0 && <span className="block text-sm text-dim">{L('الجاي', 'Next')}: {fmtDay(dayIn(st.next, s.tz), ar, { weekday: 'long' })} {fmtTime(st.next, s.tz)}</span>}</span><Num className="text-3xl">{st.waiting}</Num></Row><Btn onClick={async () => { await phone('remindersTest', { title: L('التنبيهات شغّالة', 'Notifications work'), seconds: 5 }); toast(L('اطلع من التطبيق، رح يرن بعد 5 ثواني.', 'Leave the app; it rings in 5 seconds.')); }}>{L('جرّب التنبيه', 'Try one')}</Btn></>}
-    <Note>{L('بترن والتطبيق مسكّر، بدون نت. إذا خلصت الشي قبل موعده، بينلغى تنبيهه لحاله. واللي بيوقع بساعات الهدوء بينتظر لآخرها.', 'They ring while the app is closed, without internet. Finish something early and its reminder is cancelled. One inside quiet hours waits until they end.')}</Note></div>;
+    <Note>{L('بترن والتطبيق مسكّر، بدون نت. إذا خلصت الشي قبل موعده، بينلغى تنبيهه لحاله. واللي بيوقع بساعات الهدوء بينتظر لآخرها.', 'They ring while the app is closed, without internet. Finish something early and its reminder is cancelled. One inside quiet hours waits until they end.')}</Note>{s.reminders.steps?.on && <Note>{L('تنبيه الخطوات بينلغى لحاله إذا وصلت هدفك. والتطبيق مسكّر، الآيفون بيقرر إيمتا يعطينا الخطوات، والسوار ممكن يتأخر، فممكن يرن وإنت خالص.', 'The steps reminder is cancelled once you reach the goal. While the app is closed iPhone decides when it shares steps, and the band can be late, so it may still ring.')}</Note>}</div>;
 }
 /** A self-check the person can run on their own phone: the parts a simulator or a browser can't vouch for. */
 export function PhoneCheck() {
