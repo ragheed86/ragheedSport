@@ -82,7 +82,8 @@ final class R120UITests: XCTestCase {
     private func reach(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 20), "missing: \(element)")
         // the reminder bar and the tab bar lie over the bottom of the page, and a tap there would land on them
-        let isTab = element.elementType == .link && element.frame.minY > app.frame.height - 110
+        let tabs = ["اليوم", "التمرين", "الكاميرا", "التحوّل", "صحتي"]
+        let isTab = element.elementType == .link && tabs.contains(element.label) && element.frame.minY > app.frame.height - 110
         for _ in 0..<14 {
             let before = element.frame
             if isTab || element.isHittable && before.maxY <= app.frame.height - 230 { break }
